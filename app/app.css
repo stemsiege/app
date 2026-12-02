@@ -435,3 +435,13 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 @keyframes gsk { to { background-position: -200% 0; } }
 .gdate { font-size: 10px; color: var(--muted); opacity: .8; }
 #gEngine.robot { display: block; background: #fff; padding: 10px; margin: 8px 3px; color: #000; max-height: 640px; overflow: auto; }
+
+/* ---- v11: web version saves instead of dragging ---- */
+.mode-web .only-desktop, .mode-desktop .only-web { display: none !important; }
+.mode-web .chipdrag.saved { cursor: pointer; color: var(--accent2, #3dffb0); }
+.tipmodal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; z-index: 999; padding: 16px; }
+.tipbox { max-width: 440px; padding: 18px 20px; background: var(--panel); }
+.tipbox h3 { margin: 0 0 8px; color: var(--accent); }
+.tipbox ol { margin: 10px 0 10px 18px; padding: 0; line-height: 1.7; }
+.tipbox p { line-height: 1.55; }
+.tipbox .btn { margin-top: 6px; }

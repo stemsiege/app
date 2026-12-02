@@ -267,7 +267,7 @@ $("#dBounce").addEventListener("click", async () => {
   sfx("get");
   const chip = dragChip(entry);
   $("#drumChip").replaceChildren(chip);
-  toast("ITEM GET!", "All drums in one MIDI file (General MIDI drum notes, channel 10). Drag it into your DAW:", dragChip(entry));
+  toast("ITEM GET!", `All drums in one MIDI file (General MIDI drum notes, channel 10). ${WEB_MODE ? "Saved to your Downloads folder." : "Drag it into your DAW:"}`, dragChip(entry));
 });
 // ---------- Synth ----------
 const tonic = () => KEY_PC[keyName()];

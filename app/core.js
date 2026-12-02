@@ -139,7 +139,19 @@ chrome.storage.onChanged.addListener((changes) => {
 
 // ---------- Drag to DAW ----------
 // chrome.downloads.drag gives the OS the real file on disk, so DAWs accept it like a drag from Finder/Explorer.
+const WEB_MODE = window.STEMSIEGE_MODE === "web";
 function makeDraggable(el, downloadId) {
+  if (WEB_MODE) {
+    // Browsers can't hand a real file to a DAW, so the web version saves to Downloads instead.
+    el.draggable = false;
+    if (el.classList.contains("grip")) { el.remove(); return; }
+    el.classList.add("saved");
+    if (/DRAG/.test(el.textContent)) el.innerHTML = "✓ SAVED";
+    else el.innerHTML = el.innerHTML.replace('<span class="grip">⠿</span>', "✓ ");
+    el.title = "Saved to your Downloads folder. In Ableton, find it under Places → Downloads.";
+    el.onclick = () => showAbletonTip(true);
+    return;
+  }
   el.draggable = true;
   el.ondragstart = (e) => {
     // web version: hand the browser a DownloadURL (drop onto a folder, the desktop or an app)
@@ -150,6 +162,33 @@ function makeDraggable(el, downloadId) {
     chrome.downloads.drag(downloadId);
   };
 }
+// One-time tip (web version): add Downloads to Ableton's Places so saved files show up in Live's browser.
+async function showAbletonTip(force = false) {
+  if (!WEB_MODE) return;
+  if (!force && (await chrome.storage.local.get("abletonTip")).abletonTip) return;
+  chrome.storage.local.set({ abletonTip: 1 });
+  $("#abletonTip")?.remove();
+  const d = document.createElement("div");
+  d.id = "abletonTip";
+  d.className = "tipmodal";
+  d.innerHTML = `
+    <div class="tipbox panel">
+      <h3>GET YOUR FILES INTO ABLETON</h3>
+      <p>The web version saves everything to your <b>Downloads</b> folder (browsers can't drag files straight into a DAW). Set this up once:</p>
+      <ol>
+        <li>In Ableton's browser (left sidebar), scroll to <b>Places</b>.</li>
+        <li>Click <b>Add Folder…</b> and choose your <b>Downloads</b> folder.</li>
+        <li>Everything you save in StemSiege now appears there. Drag it onto a track.</li>
+      </ol>
+      <p class="muted small">Using another DAW? Most have a file browser where you can pin your Downloads folder the same way.</p>
+      <button class="btn" id="tipOk">GOT IT</button>
+    </div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove();
+  $("#tipOk", d).onclick = close;
+  d.addEventListener("click", (e) => { if (e.target === d) close(); });
+}
+
 function dragChip(entry) {
   const c = document.createElement("span");
   c.className = "chipdrag";
@@ -178,7 +217,8 @@ async function saveToStash(blob, folder, filename, meta = {}, { quiet = false } 
     await waitForDownload(downloadId);
     const entry = { key: "gen:" + downloadId, downloadId, name: filename, addedAt: Date.now(), ...meta };
     await addToLibrary(entry);
-    if (!quiet) { sfx("get"); toast("ITEM GET!", window.STEMSIEGE_MODE === "web" ? "Downloaded. You can also drag it from here:" : "Saved to your stash. Drag it into your DAW:", dragChip(entry)); }
+    if (!quiet) { sfx("get"); toast("ITEM GET!", WEB_MODE ? "Saved to your Downloads folder." : "Saved to your stash. Drag it into your DAW:", dragChip(entry)); }
+    if (WEB_MODE) setTimeout(() => showAbletonTip(false), 900);
     return entry;
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 10000);

@@ -74,3 +74,5 @@ $("#copySources").addEventListener("click", async () => {
   btn.textContent = `COPIED ${lines.length}`;
   setTimeout(() => (btn.textContent = "COPY SOURCES"), 1800);
 });
+
+$("#abletonHelp")?.addEventListener("click", (e) => { e.preventDefault(); showAbletonTip(true); });

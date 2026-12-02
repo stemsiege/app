@@ -74,7 +74,7 @@
         <ul id="packHint" class="hint steps-list">
           <li>Downloaded a free pack? Open the .zip here. No need to unzip it.</li>
           <li>Every sample gets a preview, a type tag (kick, snare, 808, loop…) and BPM/key when the filename has them.</li>
-          <li>SAVE a sample, then drag it straight onto a track.</li>
+          <li class="only-desktop">SAVE a sample, then drag it straight onto a track.</li><li class="only-web">SAVE a sample: it goes to your Downloads folder. In Ableton, add Downloads under Places to drag it onto a track.</li>
           <li>Only audio and MIDI are pulled out. Programs or scripts hidden in a pack are never extracted.</li>
           <li>RAR/7z aren't supported: unzip those first and choose the folder.</li>
         </ul>
@@ -138,7 +138,7 @@
       <div id="splitFooter" class="hidden">
         <button id="bounceAllStems" class="btn">⬇ DOWNLOAD ALL 4 STEMS</button>
         <ul class="hint steps-list">
-          <li>Stems: <b>vocals</b>, <b>drums</b>, <b>bass</b> and <b>synths</b> (everything else). Press ⬇ WAV on any stem to save it, then drag it into your DAW.</li>
+          <li>Stems: <b>vocals</b>, <b>drums</b>, <b>bass</b> and <b>synths</b> (everything else). Press ⬇ WAV on any stem to save it<span class="only-desktop">, then drag it into your DAW</span><span class="only-web"> to your Downloads folder</span>.</li>
           <li>The split runs on your computer in seconds, with no uploads. It works best on stereo mixes with centred vocals.</li>
           <li>Centred lead synths can land in the vocal stem. Raise VOCAL FOCUS to keep only the most centred sounds.</li>
         </ul>
@@ -240,7 +240,7 @@
         <button class="chip" data-kind="stem">STEMS</button>
         <button class="chip" data-kind="midi">MIDI</button>
       </div>
-      <p class="hint">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p>
+      <p class="hint only-desktop">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p><p class="hint only-web">Everything here is saved in your Downloads folder. <a href="#" id="abletonHelp">How to use these in Ableton</a></p>
       <div id="libList" class="list"></div>
     </section>
 
