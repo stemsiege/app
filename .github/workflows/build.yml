@@ -39,6 +39,7 @@ jobs:
 
   release:
     needs: build
+    if: ${{ !cancelled() }}   # still publish what built if one platform failed (e.g. no Mac runner free)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -57,3 +58,4 @@ jobs:
           body_path: RELEASE_NOTES.md
           make_latest: "true"
           files: installers/*
+          fail_on_unmatched_files: false
