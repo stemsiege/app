@@ -73,3 +73,7 @@ Google's free search box shows a few ads at the top of results. Links open in yo
 ## Live preview + auto-publish (for development)
 
 Double-click **Start StemSiege Dev.command** (Mac) or run `python3 tools/dev.py`. It serves a live preview at http://localhost:5173 that reloads on every file change, and commits + pushes each change to GitHub about 6 seconds after you stop editing. The **Publish web version** workflow then updates the live site.
+
+## Licence
+
+© 2026 StemSiege. All rights reserved. The code is public to view, but it is **not open source**: copying, modifying or redistributing it is not permitted. See [LICENSE](LICENSE).

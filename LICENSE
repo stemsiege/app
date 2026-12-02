@@ -1,0 +1,32 @@
+StemSiege — Proprietary Licence
+
+Copyright (c) 2026 StemSiege. All rights reserved.
+
+The source code, design, graphics and other files in this repository
+("the Software") are the property of the copyright holder. The code is
+published publicly for transparency only. It is NOT open source.
+
+You MAY:
+  - view the source code on GitHub;
+  - use the official StemSiege web app at https://stemsiege.github.io/app/
+    and the official StemSiege desktop app for your own music production,
+    including commercial releases of music you make with it.
+
+You MAY NOT, without prior written permission from the copyright holder:
+  - copy, reproduce or fork the Software, in whole or in part, except as
+    automatically done by GitHub's interface or your web browser;
+  - modify, adapt, translate or create derivative works of the Software;
+  - distribute, publish, sublicense, sell, rent or host the Software or any
+    derivative of it, including as a website, app, extension or plugin;
+  - reuse the StemSiege name, logo, characters or artwork;
+  - remove or alter this notice.
+
+Audio, MIDI and stems you create with StemSiege belong to you. This licence
+does not cover sample packs or audio you open in the app; those remain under
+their own creators' licences.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+For permission requests, open an issue at https://github.com/stemsiege/app.

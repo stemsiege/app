@@ -8,7 +8,7 @@
     "name": "StemSiege",
     "email": "you@example.com"
   },
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": {
     "start": "electron .",
