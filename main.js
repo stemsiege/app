@@ -162,3 +162,27 @@ ipcMain.on("startDrag", (e, paths) => {
   if (!files.length) return;
   e.sender.startDrag({ file: files[0], files, icon: dragIcon() });
 });
+
+// ---------- GRAB: find + download a pack from a search result ----------
+const { makeGrabber } = require("./grab.js");
+const grabber = makeGrabber({ fetch: (url, opts) => net.fetch(url, opts) });
+const grabbed = new Map(); // id -> link found by grabFind
+handle("grabFind", async (pageUrl) => {
+  if (!/^https?:\/\//i.test(pageUrl)) return { error: "Not a web link." };
+  try {
+    const links = await grabber.find(pageUrl);
+    return { links: links.map((l) => { const id = crypto.randomUUID(); grabbed.set(id, l); return { id, kind: l.kind, label: l.label }; }) };
+  } catch (e) { return { error: e.message || String(e) }; }
+});
+handle("grabDownload", async (id) => {
+  const link = grabbed.get(id);
+  if (!link) return { error: "That link expired, search again." };
+  try {
+    let last = 0;
+    const file = await grabber.download(link, path.join(rootDir(), "Packs"), {
+      fs, path,
+      onProgress: (got, total) => { const now = Date.now(); if (now - last > 250) { last = now; win?.webContents.send("grabProgress", { id, got, total }); } },
+    });
+    return { file: describe(file) };
+  } catch (e) { return { error: e.message || String(e) }; }
+});

@@ -445,3 +445,11 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .tipbox ol { margin: 10px 0 10px 18px; padding: 0; line-height: 1.7; }
 .tipbox p { line-height: 1.55; }
 .tipbox .btn { margin-top: 6px; }
+
+/* ---- v12: LOAD MORE + GRAB ---- */
+.gmore { display: block; width: calc(100% - 6px); margin: 4px 3px 12px; padding: 9px; }
+.ggrab-box { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #24323e; display: flex; flex-direction: column; gap: 6px; }
+.ggrab-box.hidden { display: none; }
+.glink { display: flex; align-items: center; gap: 8px; }
+.glink .glabel { flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glink .btn, .ggrab-box .btn { padding: 4px 9px; font-size: 10px; align-self: flex-start; }

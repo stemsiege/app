@@ -1,14 +1,16 @@
 // DIG → SEARCH ONLINE (beta): finds free sample packs with Google, inside the app.
-// It runs two Google searches (the web + Reddit) for "free sample pack", "free samples" and
-// "free midi pack" (or your own words + "free") through a Google Programmable Search engine,
-// then merges the results into one list of cards.
+// Two hidden Google search boxes run side by side: one for the web, one for Reddit. Each search
+// asks for "free sample pack", "free samples" and "free midi pack" (or your own words + "free"),
+// and LOAD MORE pulls the next page from both. Results are merged into one list of cards.
+// In the desktop app, GRAB finds a direct download on the result's page and opens it in OPEN A PACK.
 
-// Built-in engine (set when StemSiege's own Google engine is created). ⚙ Settings can override it.
+// Built-in engine (StemSiege's own Google engine). ⚙ Settings can override it.
 const DEFAULT_CX = "c31e667e7a3614c17";
 
-const PHRASES = ['"free sample pack"', '"free samples"', '"free midi pack"'];
 const EXCLUDE = "-site:youtube.com -site:tiktok.com -site:instagram.com -site:facebook.com";
 const CACHE_MS = 60 * 60 * 1000;
+const MAX_PAGES = 10; // Google gives up to 10 pages per search
+const DESKTOP = window.STEMSIEGE_MODE === "desktop";
 
 // ---------- DIG sub-tabs ----------
 $$("#digTabs button").forEach((b) => b.addEventListener("click", () => {
@@ -26,13 +28,21 @@ $$("#gChips .chip").forEach((c) => c.addEventListener("click", () => {
   runSearch();
 }));
 $("#gForm").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
+$("#gMore").addEventListener("click", () => loadMore());
 
 async function engineId() {
   return ((await chrome.storage.local.get("gcx")).gcx || "").trim() || DEFAULT_CX;
 }
 
-// ---------- Google Programmable Search Element (runs hidden; we draw our own cards) ----------
-let cseReady = null, cseFor = "", pending = null;
+// ---------- Google Programmable Search Element ----------
+// Rendered into hidden boxes so Google keeps track of pages for us; we read the results and draw our own cards.
+const SOURCES = [
+  { src: "web", gname: "ssweb", div: "gEngineWeb" },
+  { src: "reddit", gname: "ssreddit", div: "gEngineReddit" },
+];
+const waiting = {}; // gname -> resolve(results)
+let cseReady = null, cseFor = "";
+
 function loadCse(cx) {
   if (cseReady && cseFor === cx) return cseReady;
   cseFor = cx;
@@ -41,16 +51,20 @@ function loadCse(cx) {
       parsetags: "explicit",
       searchCallbacks: {
         web: {
-          // Hand Google's results to our own renderer and skip Google's default layout.
-          ready: (_name, _q, _promos, results) => { pending?.resolve(results || []); return true; },
+          ready: (gname, _q, _promos, results) => {
+            const w = waiting[gname];
+            if (w) { delete waiting[gname]; w(results || []); }
+          },
         },
       },
       initializationCallback: () => {
         try {
-          google.search.cse.element.render({
-            div: "gEngine", tag: "searchresults-only", gname: "stemsiege",
-            attributes: { enableHistory: false, resultSetSize: 20, safeSearch: "active", linkTarget: "_blank" },
-          });
+          for (const s of SOURCES) {
+            google.search.cse.element.render({
+              div: s.div, tag: "searchresults-only", gname: s.gname,
+              attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: 20 },
+            });
+          }
           resolve();
         } catch (e) { reject(e); }
       },
@@ -69,34 +83,58 @@ function loadCse(cx) {
 function needsRobotCheck() {
   return /not a robot/i.test($("#gEngine").textContent) || !!$("#gEngine iframe[src*='recaptcha']");
 }
-function googleQuery(q) {
+
+// Run one step (a new search, or "next page") on one source and wait for Google's answer.
+// Returns the results, or null if Google wants an "I'm not a robot" tick first.
+function step(source, action) {
   return new Promise((resolve) => {
-    const t = setTimeout(() => { pending = null; resolve(needsRobotCheck() ? null : []); }, 9000);
-    pending = { resolve: (r) => { clearTimeout(t); pending = null; resolve(r); } };
-    google.search.cse.element.getElement("stemsiege").execute(q);
+    const t = setTimeout(() => { delete waiting[source.gname]; resolve(needsRobotCheck() ? null : []); }, 9000);
+    waiting[source.gname] = (r) => { clearTimeout(t); resolve(r); };
+    action();
   });
 }
+function nextPageButton(source, page) {
+  return $$(`#${source.div} .gsc-cursor-page`).find((el) => el.textContent.trim() === String(page)) || null;
+}
 
-// ---------- Search ----------
+async function withRobotCheck(source, action, id) {
+  let results = await step(source, action);
+  if (results !== null) return results;
+  // Google wants a quick tick. Show its box and wait (the tick re-runs the search).
+  $("#gEngine").hidden = false;
+  $("#gEngine").classList.add("robot");
+  setStatus($("#gStatus"), "Google wants a quick check: tick \"I'm not a robot\" below, then results will load.", "err");
+  results = await new Promise((resolve) => { waiting[source.gname] = resolve; });
+  $("#gEngine").hidden = true;
+  $("#gEngine").classList.remove("robot");
+  return id === searchId ? results : [];
+}
+
+// ---------- Search state ----------
 function topic() { return [$("#gQuery").value.trim(), gCategory].filter(Boolean).join(" "); }
-function queries() {
+function queryFor(src) {
   const t = topic();
-  // One web query + one Reddit query per search (more than that and Google starts asking "are you a robot?").
   const phrases = t
     ? '(free OR "free download" OR "free kit" OR "free sample pack" OR "free samples" OR "free midi pack")'
     : '("free sample pack" OR "free samples" OR "free midi pack")';
   const base = [t, phrases].filter(Boolean).join(" ");
-  return [
-    { q: `${base} ${EXCLUDE}`, src: "web" },
-    { q: `${base} site:reddit.com`, src: "reddit" },
-  ];
+  return src === "reddit" ? `${base} site:reddit.com` : `${base} ${EXCLUDE}`;
 }
 
 let searchId = 0;
+let state = null; // { key, seen: Map, pages: {web, reddit}, more: {web, reddit}, live }
+
+function cacheKey() { return "gcache5:" + topic().toLowerCase(); }
+function saveCache() {
+  if (!state || !state.seen.size) return;
+  chrome.storage.local.set({ [state.key]: { at: Date.now(), items: [...state.seen.values()], pages: state.pages } });
+}
+
 async function runSearch(force = true) {
   const id = ++searchId;
   const cx = await engineId();
   const status = $("#gStatus");
+  $("#gMore").classList.add("hidden");
   if (!cx) {
     $("#gSetup").classList.remove("hidden");
     $("#gCards").innerHTML = "";
@@ -105,10 +143,15 @@ async function runSearch(force = true) {
   }
   $("#gSetup").classList.add("hidden");
 
-  const key = "gcache4:" + topic().toLowerCase();
+  state = { key: cacheKey(), seen: new Map(), pages: { web: 0, reddit: 0 }, more: { web: true, reddit: true }, live: false };
   if (!force) {
-    const c = (await chrome.storage.local.get(key))[key];
-    if (c && Date.now() - c.at < CACHE_MS && c.items.length) { renderCards(c.items, true); return; }
+    const c = (await chrome.storage.local.get(state.key))[state.key];
+    if (c && Date.now() - c.at < CACHE_MS && c.items.length) {
+      c.items.forEach((it) => state.seen.set(keyOf(it.url), it));
+      state.pages = c.pages || state.pages;
+      renderCards(true);
+      return;
+    }
   }
 
   setStatus(status, "Searching Google, Reddit and sample blogs…");
@@ -116,40 +159,71 @@ async function runSearch(force = true) {
   try { await loadCse(cx); }
   catch (e) { setStatus(status, e.message + ". Check your connection and try again.", "err"); $("#gCards").innerHTML = ""; return; }
 
-  const seen = new Map();
-  const qs = queries();
-  for (let i = 0; i < qs.length; i++) {
-    if (id !== searchId) return; // a newer search started
-    setStatus(status, `Searching… ${i + 1}/${qs.length}`);
-    let results = await googleQuery(qs[i].q);
-    if (results === null) {
-      // Google wants a quick "I'm not a robot" tick. Show its box, wait for the tick, then carry on.
-      $("#gEngine").hidden = false;
-      $("#gEngine").classList.add("robot");
-      setStatus(status, "Google wants a quick check: tick \"I'm not a robot\" below, then results will load.", "err");
-      results = await new Promise((resolve) => { pending = { resolve: (r) => { pending = null; resolve(r); } }; });
-      $("#gEngine").hidden = true;
-      $("#gEngine").classList.remove("robot");
-      if (id !== searchId) return;
-    }
-    for (const r of results) addResult(seen, r, qs[i].src);
-    if (seen.size) renderCards([...seen.values()], false);
+  for (const s of SOURCES) {
+    if (id !== searchId) return;
+    const q = queryFor(s.src);
+    const results = await withRobotCheck(s, () => google.search.cse.element.getElement(s.gname).execute(q), id);
+    if (id !== searchId) return;
+    state.pages[s.src] = 1;
+    state.more[s.src] = !!nextPageButton(s, 2);
+    results.forEach((r) => addResult(state.seen, r, s.src));
+    renderCards(false);
   }
-  if (id !== searchId) return;
-  const items = [...seen.values()];
-  renderCards(items, false);
-  if (items.length) chrome.storage.local.set({ [key]: { at: Date.now(), items } });
+  state.live = true;
+  renderCards(false);
+  saveCache();
 }
 
+// LOAD MORE: the next page from the web and from Reddit.
+async function loadMore() {
+  if (!state) return;
+  const id = searchId;
+  const btn = $("#gMore");
+  btn.disabled = true; btn.textContent = "LOADING…";
+  const before = state.seen.size;
+  try {
+    if (!state.live) {
+      // Results came from the cache: re-run page 1 quietly so Google knows where we are.
+      await loadCse(await engineId());
+      for (const s of SOURCES) {
+        const q = queryFor(s.src);
+        const r = await withRobotCheck(s, () => google.search.cse.element.getElement(s.gname).execute(q), id);
+        r.forEach((x) => addResult(state.seen, x, s.src));
+        state.pages[s.src] = 1;
+        state.more[s.src] = !!nextPageButton(s, 2);
+      }
+      state.live = true;
+    }
+    for (const s of SOURCES) {
+      if (id !== searchId) return;
+      const next = state.pages[s.src] + 1;
+      const el = state.more[s.src] && next <= MAX_PAGES ? nextPageButton(s, next) : null;
+      if (!el) { state.more[s.src] = false; continue; }
+      const r = await withRobotCheck(s, () => el.click(), id);
+      state.pages[s.src] = next;
+      state.more[s.src] = !!nextPageButton(s, next + 1);
+      r.forEach((x) => addResult(state.seen, x, s.src));
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = "LOAD MORE";
+  }
+  if (id !== searchId) return;
+  renderCards(false, state.seen.size - before);
+  saveCache();
+}
+
+// ---------- Results ----------
 // Keep only music-production results (drops things like cosmetics "free samples").
-const MUSIC = /loop|midi|drum|808|\bkit\b|producer|production|\bbeats?\b|vocal|synth|preset|\bwav\b|music|sounds?\b|\bdaw\b|ableton|fl studio|one.?shots?|serum|splice|hip.?hop|trap|drill|edm|techno|house|lo.?fi|r\/(drumkits|musicproduction|edmproduction|wearethemusicmakers|ableton|fl_studio|trapproduction|makinghiphop|letsmakemusicnow|samplepacks|audioengineering|synthesizers)/i;
+const MUSIC = /loop|midi|drum|808|\bkit\b|producer|production|\bbeats?\b|vocal|synth|preset|\bwav\b|music|sounds?\b|\bdaw\b|ableton|fl studio|one.?shots?|serum|splice|hip.?hop|trap|drill|edm|techno|house|lo.?fi|jersey|r\/(drumkits|musicproduction|edmproduction|wearethemusicmakers|ableton|fl_studio|trapproduction|makinghiphop|letsmakemusicnow|samplepacks|audioengineering|synthesizers)/i;
 const BLOCK = /youtube\.com|tiktok\.com|instagram\.com|facebook\.com|pinterest\./i;
+const keyOf = (url) => url.replace(/^https?:\/\/(www\.|old\.|new\.)?/, "").replace(/\/$/, "").toLowerCase();
+
 function addResult(seen, r, src) {
   let url = r.unescapedUrl || r.url || "";
   try { const u = new URL(url); if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.searchParams.get("q")) url = u.searchParams.get("q"); } catch {}
   url = url.split("#")[0];
   if (!url || BLOCK.test(url)) return;
-  const k = url.replace(/^https?:\/\/(www\.|old\.|new\.)?/, "").replace(/\/$/, "").toLowerCase();
+  const k = keyOf(url);
   if (seen.has(k)) { seen.get(k).hits++; return; }
   let host = "";
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
@@ -160,7 +234,7 @@ function addResult(seen, r, src) {
   const dm = snippet.match(/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4})\s*\.\.\.\s*/);
   if (dm) { date = dm[1]; when = Date.parse(dm[1]) || 0; snippet = snippet.slice(dm[0].length); }
   const text = `${r.titleNoFormatting || ""} ${snippet}`;
-  if (!MUSIC.test(text + " " + url)) return;
+  if (!MUSIC.test(text + " " + url + " " + topic())) return;
   seen.set(k, {
     url, host, title: (r.titleNoFormatting || r.title || url).replace(/\s*[-|:]\s*Reddit\s*$/i, ""),
     snippet, date, when,
@@ -174,21 +248,24 @@ function addResult(seen, r, src) {
 }
 
 function rank(items) {
-  // Mix Reddit and web results, boosting pages that matched more than one search.
+  // Pages that matched more than one search first, then newest, then Google's order.
   return [...items].sort((a, b) => (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
 }
 
-
-function renderCards(items, cached) {
+function renderCards(cached, added = null) {
   const box = $("#gCards");
-  const list = rank(items);
+  const list = rank([...state.seen.values()]);
+  const more = $("#gMore");
+  const canMore = cached || state.more.web || state.more.reddit;
+  more.classList.toggle("hidden", !list.length || !canMore);
   if (!list.length) {
     box.innerHTML = "";
-    setStatus($("#gStatus"), "No free packs found for that. Try a broader word, or clear the filter.", "err");
+    if (state.live) setStatus($("#gStatus"), "No free packs found for that. Try a broader word, or clear the filter.", "err");
     return;
   }
   const reddit = list.filter((i) => i.reddit).length;
-  setStatus($("#gStatus"), `${list.length} free pack pages found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}`, "ok");
+  const extra = added === null ? "" : added ? ` · ${added} new` : " · no new results on the next page";
+  setStatus($("#gStatus"), `${list.length} free pack pages found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}`, "ok");
   box.innerHTML = list.map((i, n) => `
     <div class="gcard${i.reddit ? " reddit" : ""}" data-n="${n}">
       <div class="gcard-top">
@@ -197,14 +274,65 @@ function renderCards(items, cached) {
       </div>
       <a class="gtitle" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
       ${i.snippet ? `<p class="gsnip">${esc(i.snippet)}</p>` : ""}
-      <div class="gcard-actions"><button class="btn gopen">OPEN ↗</button><span class="ghost-url">${esc(i.host)}</span></div>
+      <div class="gcard-actions">
+        ${DESKTOP ? '<button class="btn ggrab" title="Find the download on this page and open the pack here">⬇ GRAB</button>' : ""}
+        <button class="btn ${DESKTOP ? "ghost " : ""}gopen">OPEN ↗</button>
+        <span class="ghost-url">${esc(i.host)}</span>
+      </div>
+      <div class="ggrab-box hidden"></div>
     </div>`).join("");
   $$(".gcard", box).forEach((el) => {
     const it = list[+el.dataset.n];
-    const open = (e) => { e.preventDefault(); chrome.tabs.create({ url: it.url }); };
+    const open = (e) => { e?.preventDefault(); chrome.tabs.create({ url: it.url }); };
     $(".gopen", el).onclick = open;
     $(".gtitle", el).onclick = open;
+    if (DESKTOP) $(".ggrab", el).onclick = () => grab(it, el);
   });
+}
+
+// ---------- GRAB (desktop app) ----------
+const KIND_LABEL = { zip: "ZIP", dropbox: "DROPBOX", drive: "GOOGLE DRIVE", mediafire: "MEDIAFIRE" };
+const grabBars = {};
+window.__nativeOn?.("grabProgress", ({ id, got, total }) => {
+  const el = grabBars[id];
+  if (!el) return;
+  el.textContent = total ? `Downloading… ${Math.round((got / total) * 100)}% (${(got / 1048576).toFixed(1)} MB)` : `Downloading… ${(got / 1048576).toFixed(1)} MB`;
+});
+
+async function grab(it, card) {
+  const btn = $(".ggrab", card), box = $(".ggrab-box", card);
+  btn.disabled = true; btn.textContent = "LOOKING…";
+  box.classList.remove("hidden");
+  box.innerHTML = '<span class="muted small">Reading the page for a download link…</span>';
+  const res = await window.__nativeCall("grabFind", it.url);
+  btn.disabled = false; btn.textContent = "⬇ GRAB";
+  if (res.error || !res.links?.length) {
+    box.innerHTML = `<span class="muted small">${res.error ? esc(res.error) + ". " : "No direct download on this page (it may need an email, a follow, or a click on the site). "}</span><button class="btn ghost gopen2">OPEN THE PAGE ↗</button>`;
+    $(".gopen2", box).onclick = () => chrome.tabs.create({ url: it.url });
+    return;
+  }
+  if (res.links.length === 1) return grabLink(res.links[0], it, box);
+  box.innerHTML = `<div class="muted small">Found ${res.links.length} downloads on this page:</div>` + res.links.map((l, n) => `
+    <div class="glink"><span class="gtag">${KIND_LABEL[l.kind] || l.kind}</span><span class="glabel">${esc(l.label || "")}</span><button class="btn" data-n="${n}">⬇ GRAB</button></div>`).join("");
+  $$(".glink .btn", box).forEach((b) => (b.onclick = () => grabLink(res.links[+b.dataset.n], it, box)));
+}
+
+async function grabLink(link, it, box) {
+  box.innerHTML = `<span class="muted small gprog">Downloading from ${KIND_LABEL[link.kind] || "the site"}…</span>`;
+  grabBars[link.id] = $(".gprog", box);
+  const res = await window.__nativeCall("grabDownload", link.id);
+  delete grabBars[link.id];
+  if (res.error) {
+    box.innerHTML = `<span class="muted small">${esc(res.error)}</span> <button class="btn ghost gopen2">OPEN THE PAGE ↗</button>`;
+    $(".gopen2", box).onclick = () => chrome.tabs.create({ url: it.url });
+    return;
+  }
+  box.innerHTML = `<span class="small" style="color:var(--accent2)">✓ Saved to Music/StemSiege/Packs · opening it in OPEN A PACK…</span>`;
+  sfx("get");
+  const f = await window.fetchLocal(res.file);
+  $('#digTabs [data-dig="opener"]').click();
+  openPackFiles([f], res.file.name);
+  $("#packInfo")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 let searchedOnce = false;

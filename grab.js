@@ -1,0 +1,183 @@
+// GRAB (desktop app only): open a search result's page, find a direct sample-pack download
+// (a .zip on the page, Dropbox, Google Drive or Mediafire), download it and hand it to OPEN A PACK.
+// Pages are only read as text. Nothing downloaded is ever run: only .zip files are kept, and the
+// pack opener extracts audio/MIDI only.
+
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const MAX_BYTES = 3 * 1024 ** 3; // 3 GB
+const KINDS = { zip: 4, dropbox: 3, drive: 2, mediafire: 2 };
+
+function decodeHtml(s) {
+  return s.replace(/&amp;/g, "&").replace(/&#x2F;/gi, "/").replace(/&#47;/g, "/").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+}
+
+// Pull every link out of a page (href/src attributes, plus bare URLs in text like Reddit posts).
+function extractUrls(text, base) {
+  const out = new Set();
+  const add = (u) => {
+    try {
+      u = decodeHtml(u.trim()).replace(/[)\].,;!'"]+$/, "");
+      const abs = new URL(u, base);
+      if (/^https?:$/.test(abs.protocol)) out.add(abs.toString());
+    } catch {}
+  };
+  for (const m of text.matchAll(/(?:href|data-href|data-url|src)\s*=\s*["']([^"'<>]+)["']/gi)) add(m[1]);
+  for (const m of text.matchAll(/https?:\\?\/\\?\/[^\s"'<>\\)\]]+/gi)) add(m[0].replace(/\\\//g, "/"));
+  return [...out];
+}
+
+// Turn a link into something directly downloadable, or null if it isn't a pack link we can fetch.
+function classify(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, "").toLowerCase();
+  const name = decodeURIComponent(u.pathname.split("/").pop() || "");
+
+  if (/(^|\.)dropbox(usercontent)?\.com$/.test(host) && /^\/(s|scl\/fi|sh)\//.test(u.pathname)) {
+    if (/^\/sh\//.test(u.pathname)) return null; // shared folders aren't a single file
+    u.searchParams.set("dl", "1");
+    return { kind: "dropbox", url: u.toString(), label: name || "Dropbox file", page: url };
+  }
+  if (host === "drive.google.com" || host === "docs.google.com" || host === "drive.usercontent.google.com") {
+    if (/\/folders\//.test(u.pathname)) return null; // whole folders can't be grabbed as one file
+    const id = (u.pathname.match(/\/file\/d\/([\w-]{10,})/) || [])[1] || u.searchParams.get("id");
+    if (!id) return null;
+    return { kind: "drive", url: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, label: "Google Drive file", page: url };
+  }
+  if (/(^|\.)mediafire\.com$/.test(host) && /^\/(file|file_premium|download)\//.test(u.pathname)) {
+    const label = decodeURIComponent(u.pathname.split("/")[3] || "Mediafire file");
+    return { kind: "mediafire", url, label, page: url, needsResolve: true };
+  }
+  if (/\.zip$/i.test(u.pathname)) return { kind: "zip", url: u.toString(), label: name, page: url };
+  return null;
+}
+
+function findDownloads(text, base) {
+  const seen = new Map();
+  for (const url of extractUrls(text, base)) {
+    const c = classify(url);
+    if (!c) continue;
+    const key = c.url.replace(/[?&](dl|rlkey|e|st)=[^&]*/g, "");
+    if (!seen.has(key)) seen.set(key, c);
+  }
+  return [...seen.values()].sort((a, b) => KINDS[b.kind] - KINDS[a.kind]);
+}
+
+// Links on the same site that look like "download" pages, to check one level deeper.
+function downloadPageLinks(text, base) {
+  const host = new URL(base).hostname;
+  const out = [];
+  for (const m of text.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    const href = decodeHtml(m[1]), label = m[2].replace(/<[^>]+>/g, " ").trim();
+    if (!/download|free\s*pack|get\s*(it|the\s*pack)/i.test(href + " " + label)) continue;
+    try {
+      const u = new URL(href, base);
+      if (u.hostname === host && u.toString() !== base && !out.includes(u.toString())) out.push(u.toString());
+    } catch {}
+  }
+  return out.slice(0, 3);
+}
+
+function makeGrabber({ fetch }) {
+  const get = (url, opts = {}) => fetch(url, { redirect: "follow", ...opts, headers: { "user-agent": UA, "accept-language": "en-GB,en;q=0.9", ...(opts.headers || {}) } });
+
+  async function pageText(url) {
+    const u = new URL(url);
+    // Reddit: read the post + comments as JSON (links are often in the comments).
+    if (/(^|\.)reddit\.com$/.test(u.hostname) && /\/comments\//.test(u.pathname)) {
+      for (const host of ["www.reddit.com", "old.reddit.com"]) {
+        try {
+          const r = await get(`https://${host}${u.pathname.replace(/\/$/, "")}.json?raw_json=1&limit=200`, { headers: { accept: "application/json" } });
+          if (r.ok) return JSON.stringify(await r.json());
+        } catch {}
+      }
+    }
+    const r = await get(url, { headers: { accept: "text/html,application/xhtml+xml" } });
+    if (!r.ok) throw new Error(`That page answered ${r.status}`);
+    return await r.text();
+  }
+
+  // Look through a result page (and up to 3 "download" pages on the same site) for pack links.
+  async function find(url) {
+    const text = await pageText(url);
+    let links = findDownloads(text, url);
+    if (!links.length) {
+      for (const sub of downloadPageLinks(text, url)) {
+        try { links = findDownloads(await pageText(sub), sub); } catch {}
+        if (links.length) break;
+      }
+    }
+    return links.slice(0, 8);
+  }
+
+  async function resolve(link) {
+    if (link.kind !== "mediafire") return link.url;
+    const html = await (await get(link.url)).text();
+    const m = html.match(/href\s*=\s*["'](https?:\/\/download\d*\.mediafire\.com\/[^"']+)["']/i) || html.match(/id="downloadButton"[^>]*href="([^"]+)"/i);
+    if (!m) throw new Error("Mediafire didn't give a download link (it may need a captcha).");
+    return decodeHtml(m[1]);
+  }
+
+  function fileName(res, url, fallback) {
+    const cd = res.headers.get("content-disposition") || "";
+    const m = cd.match(/filename\*=(?:UTF-8'')?([^;]+)/i) || cd.match(/filename="?([^";]+)"?/i);
+    let n = m ? decodeURIComponent(m[1].trim()) : decodeURIComponent(new URL(url).pathname.split("/").pop() || "");
+    if (!/\.zip$/i.test(n)) n = (fallback || n || "pack").replace(/\.[a-z0-9]{1,5}$/i, "") + ".zip";
+    return n.replace(/[\\/:*?"<>|]/g, "_").slice(0, 150);
+  }
+
+  // Download a link to `dir`. Keeps it only if it really is a zip.
+  async function download(link, dir, { fs, path, onProgress } = {}) {
+    let url = await resolve(link);
+    let res = await get(url);
+    // Google Drive's "can't scan this file for viruses" page: follow its download form.
+    if (link.kind === "drive" && /text\/html/i.test(res.headers.get("content-type") || "")) {
+      const html = await res.text();
+      const form = html.match(/<form[^>]+id="download-form"[^>]+action="([^"]+)"[\s\S]*?<\/form>/i);
+      if (!form) throw new Error("Google Drive wants you to sign in or the file is private.");
+      const params = new URLSearchParams();
+      for (const i of form[0].matchAll(/<input[^>]+name="([^"]+)"[^>]+value="([^"]*)"/gi)) params.set(i[1], decodeHtml(i[2]));
+      url = decodeHtml(form[1]) + "?" + params.toString();
+      res = await get(url);
+    }
+    if (!res.ok) throw new Error(`The download answered ${res.status}`);
+    const type = res.headers.get("content-type") || "";
+    if (/text\/html/i.test(type)) throw new Error("That link leads to a web page, not a file. Open the page to download it.");
+    const total = +res.headers.get("content-length") || 0;
+    if (total > MAX_BYTES) throw new Error("That pack is over 3 GB.");
+
+    fs.mkdirSync(dir, { recursive: true });
+    let target = path.join(dir, fileName(res, url, link.label));
+    for (let i = 2; fs.existsSync(target); i++) target = target.replace(/( \(\d+\))?\.zip$/i, ` (${i}).zip`);
+    const part = target + ".part";
+    const fd = fs.openSync(part, "w");
+    let got = 0, head = null;
+    try {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!head) {
+          head = Buffer.from(value.slice(0, 4));
+          if (!(head[0] === 0x50 && head[1] === 0x4b)) throw new Error("That file isn't a .zip (RAR/7z and other files aren't supported).");
+        }
+        got += value.length;
+        if (got > MAX_BYTES) throw new Error("That pack is over 3 GB.");
+        fs.writeSync(fd, Buffer.from(value));
+        onProgress?.(got, total);
+      }
+    } catch (e) {
+      fs.closeSync(fd);
+      try { fs.unlinkSync(part); } catch {}
+      throw e;
+    }
+    fs.closeSync(fd);
+    if (!got) { try { fs.unlinkSync(part); } catch {} throw new Error("The download was empty."); }
+    fs.renameSync(part, target);
+    return target;
+  }
+
+  return { find, download };
+}
+
+module.exports = { makeGrabber, findDownloads, classify, extractUrls, downloadPageLinks };

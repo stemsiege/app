@@ -5,4 +5,9 @@ contextBridge.exposeInMainWorld("__nativeCall", (name, ...args) => {
   if (name === "startDrag") { ipcRenderer.send("startDrag", ...args); return Promise.resolve(true); }
   return ipcRenderer.invoke(name, ...args);
 });
+// Progress events from the desktop side (e.g. GRAB downloads)
+contextBridge.exposeInMainWorld("__nativeOn", (channel, cb) => {
+  if (channel !== "grabProgress") return;
+  ipcRenderer.on(channel, (_e, data) => cb(data));
+});
 contextBridge.exposeInMainWorld("STEMSIEGE_DESKTOP", true);
