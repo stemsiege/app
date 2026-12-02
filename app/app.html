@@ -37,7 +37,7 @@
       <span class="hud-xp">XP <i id="hudXpBar"><em></em></i> <b id="hudLvl">LV1</b></span>
     </div>
     <nav class="modes">
-      <button data-tab="dig" class="active"><span data-icon="shovel"></span>DIG</button>
+      <button data-tab="dig" class="active"><span data-icon="shovel"></span>DIG<i class="beta" title="DIG is in testing">BETA</i></button>
       <button data-tab="split"><span data-icon="sword"></span>SPLIT</button>
       <button data-tab="forge"><span data-icon="hammer"></span>FORGE</button>
       <button data-tab="stash"><span data-icon="chest"></span>STASH</button>
@@ -82,28 +82,29 @@
       <!-- SEARCH ONLINE (Google) -->
       <div id="dig-search" class="digpanel">
         <form id="gForm" class="search">
-          <input id="gQuery" type="search" placeholder="What are you after? e.g. 808, drill drums, vocal chops" autocomplete="off" />
+          <input id="gQuery" type="search" placeholder="Narrow it down (optional): 808, drill, vocal chops…" autocomplete="off" />
           <button type="submit" class="btn">SEARCH</button>
         </form>
         <div class="chips" id="gChips">
           <button class="chip" data-g="drum kit">DRUM KITS</button>
           <button class="chip" data-g="808">808s</button>
           <button class="chip" data-g="loop kit">LOOPS</button>
-          <button class="chip" data-g="vocal samples">VOCALS</button>
+          <button class="chip" data-g="vocal">VOCALS</button>
           <button class="chip" data-g="one shots">ONE-SHOTS</button>
-          <button class="chip" data-g="midi pack">MIDI</button>
-          <button class="chip" data-g="fx samples">FX</button>
+          <button class="chip" data-g="fx">FX</button>
         </div>
-        <label class="checkrow"><input type="checkbox" id="gRoyalty" checked /> Only packs that say "royalty-free"</label>
         <div id="gStatus" class="status"></div>
-        <div id="gResults" class="gresults"></div>
+        <div id="gCards" class="gcards"></div>
+        <div id="gEngine" hidden></div>
         <div id="gSetup" class="panel hidden">
-          <h3>SHOW GOOGLE RESULTS INSIDE STEMSIEGE</h3>
-          <p>Right now SEARCH opens Google with a search tuned for free sample packs. To see the results here instead, add a free Google <b>Programmable Search</b> engine ID in ⚙ Settings. Setup steps are in the README.</p>
+          <h3>GOOGLE SEARCH NOT CONNECTED</h3>
+          <p>This needs a free Google Programmable Search engine ID in ⚙ Settings. Setup steps are in the README.</p>
         </div>
         <ul class="hint steps-list">
-          <li>Results come from Google, so check each site's licence before using sounds in a release.</li>
-          <li>Downloaded a pack? It appears under OPEN A PACK → Recent downloads (desktop app), or drop the zip there.</li>
+          <li>Searches Google, Reddit and sample blogs for "free sample pack", "free samples" and "free midi pack" automatically.</li>
+          <li>Type a word or tap a filter to narrow it down. Results are kept for an hour.</li>
+          <li>Check each pack's licence before using sounds in a release.</li>
+          <li>Downloaded a pack? Open the zip in OPEN A PACK. No unzipping needed.</li>
         </ul>
       </div>
     </section>
@@ -221,7 +222,7 @@
         <div id="progLine" class="prog-line"></div>
         <div id="partList" class="list"></div>
         <div class="bounce-row">
-          <button id="bounceAllParts" class="btn">⬇ ALL PARTS (1 MIDI)</button><button id="bounceEachPart" class="btn ghost">⬇ EACH PART SEPARATELY</button>
+          <button id="bounceAllParts" class="btn">⬇ ALL PARTS (1 MIDI)</button>
           <span id="allPartsChip"></span>
         </div>
       </div>

@@ -196,7 +196,7 @@ function renderGrid() {
   DRUM_LANES.forEach((lane, li) => {
     const row = document.createElement("div");
     row.className = "lane";
-    row.innerHTML = `<div class="lane-head"><button class="lane-dl" title="Download the ${lane.name.toLowerCase()} MIDI">⬇</button><div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div></div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(9px, 1fr)); min-width:${steps * 9}px"></div>`;
+    row.innerHTML = `<div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(6px, 1fr)); min-width:${steps * 8}px"></div><button class="btn ghost lane-dl" title="Save the ${lane.name.toLowerCase()} lane as MIDI">⬇ MIDI</button>`;
     $(".lane-name", row).onclick = () => { audio(); playDrum(lane.id, actx.currentTime + 0.01, 110); };
     $(".lane-dl", row).onclick = () => downloadDrumLane(li);
     const wrap = $(".steps", row);
@@ -245,7 +245,7 @@ $("#genre").addEventListener("change", () => {
   rollSynth();
 });
 
-$("#drumBounce").innerHTML = `<button id="dBounce" class="btn">⬇ ALL DRUMS (1 MIDI)</button><button id="dBounceEach" class="btn ghost">⬇ EACH DRUM SEPARATELY</button><span id="drumChip"></span>`;
+$("#drumBounce").innerHTML = `<button id="dBounce" class="btn">⬇ ALL PARTS (1 MIDI)</button><span id="drumChip"></span>`;
 
 function laneNotes(li) {
   const lane = DRUM_LANES[li];
@@ -269,24 +269,6 @@ $("#dBounce").addEventListener("click", async () => {
   $("#drumChip").replaceChildren(chip);
   toast("ITEM GET!", "All drums in one MIDI file (General MIDI drum notes, channel 10). Drag it into your DAW:", dragChip(entry));
 });
-$("#dBounceEach").addEventListener("click", async () => {
-  const btn = $("#dBounceEach");
-  const lanes = DRUM_LANES.map((_, li) => li).filter((li) => laneNotes(li).length);
-  if (!lanes.length) { toast("EMPTY PATTERN", "Add some hits first."); return; }
-  btn.disabled = true;
-  const chips = [];
-  for (const li of lanes) {
-    const lane = DRUM_LANES[li];
-    const e = await saveDrumMidi(laneNotes(li), `${genre()}-${lane.id}-${bpm()}bpm.mid`, `${genre()} ${lane.id}`, true);
-    const c = dragChip(e); c.innerHTML = `<span class="grip">⠿</span>${lane.name}`; makeDraggable(c, e.downloadId);
-    chips.push(c);
-  }
-  btn.disabled = false;
-  sfx("get");
-  $("#drumChip").replaceChildren(...chips);
-  toast("DRUM KIT FORGED!", `${chips.length} separate MIDI files saved. Drag each lane from the chips under the grid.`);
-});
-
 // ---------- Synth ----------
 const tonic = () => KEY_PC[keyName()];
 const synthCtx = () => ({ tonic: tonic(), scale: scaleName(), prog: synth.prog, genre: genre(), mood: $("#mood").value });
@@ -315,21 +297,22 @@ function renderParts() {
     const el = document.createElement("div");
     el.className = "item part" + (synth.muted.has(p.id) ? " muted-part" : "");
     el.dataset.part = p.id;
+    const muted = synth.muted.has(p.id);
+    el.style.setProperty("--pc", PART_COLORS[p.id]);
     el.innerHTML = `
-      <button class="btn ghost play-btn mute" title="Mute / unmute in preview">${synth.muted.has(p.id) ? "✕" : "♪"}</button>
-      <div class="ficon" style="background:${PART_COLORS[p.id]};color:#000"><span data-icon="${p.icon}"></span></div>
-      <div class="meta">
-        <div class="name" style="color:${PART_COLORS[p.id]}">${p.name}</div>
-        <canvas class="roll" width="480" height="88"></canvas>
+      <div class="part-head">
+        <button class="part-ico" title="Mute / unmute ${p.name.toLowerCase()} in the preview"><span data-icon="${p.icon}"></span></button>
+        <span class="part-name">${p.name}</span><span class="part-muted">MUTED</span>
+        <div class="part-actions"><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>
       </div>
-      <div class="actions"><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>`;
+      <canvas class="roll" width="640" height="88"></canvas>`;
     renderIcons(el);
-    $(".mute", el).onclick = (e) => {
+    $(".part-ico", el).onclick = () => {
       synth.muted.has(p.id) ? synth.muted.delete(p.id) : synth.muted.add(p.id);
       el.classList.toggle("muted-part", synth.muted.has(p.id));
-      e.currentTarget.textContent = synth.muted.has(p.id) ? "✕" : "♪";
     };
-    $(".reroll", el).onclick = () => { rollPart(p.id); $(".chip-slot", el).innerHTML = '<button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button>'; $(".bounce", el).onclick = () => bouncePart(p.id, el); };
+    const resetBounce = () => { $(".chip-slot", el).innerHTML = '<button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button>'; $(".bounce", el).onclick = () => bouncePart(p.id, el); };
+    $(".reroll", el).onclick = () => { rollPart(p.id); resetBounce(); };
     $(".bounce", el).onclick = () => bouncePart(p.id, el);
     list.appendChild(el);
     drawRoll(p.id);
@@ -375,15 +358,6 @@ $("#bounceAllParts").addEventListener("click", async () => {
   toast("ITEM GET!", "4-track MIDI forged. Most DAWs split it into separate tracks when you drop it in.");
 });
 
-$("#bounceEachPart").addEventListener("click", async () => {
-  const btn = $("#bounceEachPart"); btn.disabled = true;
-  for (const p of SYNTH_PARTS) {
-    const el = $(`.part[data-part="${p.id}"]`);
-    if (el && $(".bounce", el)) await bouncePart(p.id, el);
-  }
-  btn.disabled = false;
-  toast("SYNTHS FORGED!", "Chords, bass, arp and melody saved as separate MIDI files. Drag each one from its row.");
-});
 $("#sRoll").addEventListener("click", rollSynth);
 ["#key", "#scale", "#mood", "#sBars"].forEach((s) => $(s).addEventListener("change", rollSynth));
 $("#sPlay").insertAdjacentHTML("afterend", '<label class="mini" title="Play your drum pattern under the synth parts"><input type="checkbox" id="sWithDrums" /> +DRUMS</label>');

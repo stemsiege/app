@@ -314,10 +314,10 @@ function genMelody(ctx) {
 }
 
 const SYNTH_PARTS = [
-  { id: "chords", name: "CHORDS", icon: "keys", channel: 0, gen: genChords },
-  { id: "bass", name: "BASS", icon: "wave", channel: 1, gen: genBass },
-  { id: "arp", name: "ARP", icon: "stairs", channel: 2, gen: genArp },
-  { id: "melody", name: "MELODY", icon: "note", channel: 3, gen: genMelody },
+  { id: "chords", name: "CHORDS", icon: "pkeys", channel: 0, gen: genChords },
+  { id: "bass", name: "BASS", icon: "pwave", channel: 1, gen: genBass },
+  { id: "arp", name: "ARP", icon: "parp", channel: 2, gen: genArp },
+  { id: "melody", name: "MELODY", icon: "pnote", channel: 3, gen: genMelody },
 ];
 
 if (typeof module !== "undefined") module.exports = { writeMidi, genDrums, drumNotes, genProgression, SYNTH_PARTS, SCALES, NOTE_NAMES, chordName, DRUM_LANES, GENRES, degreePitch };
