@@ -25,7 +25,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: cp app/app.html app/index.html
+      - name: Build index.html with cache-busting versions
+        run: |
+          V=${GITHUB_SHA::8}
+          sed -E "s/(src|href)=\"([a-z-]+\.(js|css))\"/\1=\"\2?v=$V\"/g" app/app.html > app/index.html
+          cp app/index.html app/app.html
+          sed -i "s/\"split-worker\.js\"/\"split-worker.js?v=$V\"/g" app/split.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
