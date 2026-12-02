@@ -1,0 +1,76 @@
+{
+  "name": "stemsiege",
+  "productName": "StemSiege",
+  "version": "0.8.0",
+  "description": "8-bit producer toolbox: open sample-pack zips without unzipping, split stems, forge drum & synth MIDI, drag it all into your DAW.",
+  "main": "main.js",
+  "author": {
+    "name": "StemSiege",
+    "email": "you@example.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.stemsiege.app",
+    "productName": "StemSiege",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/drag.png",
+      "build/icon.png"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon-1024.png"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Audio",
+      "icon": "build/icon.png"
+    }
+  },
+  "homepage": "https://github.com/your-name/stemsiege"
+}
