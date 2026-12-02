@@ -82,7 +82,7 @@ function queries() {
   for (const ph of PHRASES) {
     const base = [t, ph].filter(Boolean).join(" ");
     out.push({ q: `${base} ${EXCLUDE}`, src: "web" });
-    out.push({ q: `${base} site:reddit.com`, src: "reddit" });
+    out.push({ q: `${base} (music OR producer OR beats OR drums OR midi) site:reddit.com`, src: "reddit" });
   }
   return out;
 }
@@ -100,7 +100,7 @@ async function runSearch(force = true) {
   }
   $("#gSetup").classList.add("hidden");
 
-  const key = "gcache2:" + topic().toLowerCase();
+  const key = "gcache3:" + topic().toLowerCase();
   if (!force) {
     const c = (await chrome.storage.local.get(key))[key];
     if (c && Date.now() - c.at < CACHE_MS && c.items.length) { renderCards(c.items, true); return; }
@@ -126,6 +126,8 @@ async function runSearch(force = true) {
   if (items.length) chrome.storage.local.set({ [key]: { at: Date.now(), items } });
 }
 
+// Keep only music-production results (drops things like cosmetics "free samples").
+const MUSIC = /loop|midi|drum|808|\bkit\b|producer|production|\bbeats?\b|vocal|synth|preset|\bwav\b|music|sounds?\b|\bdaw\b|ableton|fl studio|one.?shots?|serum|splice|hip.?hop|trap|drill|edm|techno|house|lo.?fi|r\/(drumkits|musicproduction|edmproduction|wearethemusicmakers|ableton|fl_studio|trapproduction|makinghiphop|letsmakemusicnow|samplepacks|audioengineering|synthesizers)/i;
 const BLOCK = /youtube\.com|tiktok\.com|instagram\.com|facebook\.com|pinterest\./i;
 function addResult(seen, r, src) {
   let url = r.unescapedUrl || r.url || "";
@@ -143,6 +145,7 @@ function addResult(seen, r, src) {
   const dm = snippet.match(/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4})\s*\.\.\.\s*/);
   if (dm) { date = dm[1]; when = Date.parse(dm[1]) || 0; snippet = snippet.slice(dm[0].length); }
   const text = `${r.titleNoFormatting || ""} ${snippet}`;
+  if (!MUSIC.test(text + " " + url)) return;
   seen.set(k, {
     url, host, title: (r.titleNoFormatting || r.title || url).replace(/\s*[-|:]\s*Reddit\s*$/i, ""),
     snippet, date, when,
