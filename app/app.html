@@ -253,7 +253,7 @@
         <label class="field">Google Programmable Search engine ID (optional)
           <input id="gcx" type="text" spellcheck="false" placeholder="e.g. 0123456789abcdef0" />
         </label>
-        <p class="muted small">With an engine ID, Google results show inside DIG → SEARCH ONLINE. Without one, SEARCH opens Google in your browser.</p>
+        <p class="muted small">StemSiege has its own Google engine built in. Only fill this in to use a different Programmable Search engine.</p>
       </div>
       <div class="panel">
         <h3>GAME OPTIONS</h3>
@@ -262,6 +262,13 @@
         <label class="checkrow"><input type="checkbox" id="crtOn" checked /> CRT scanlines</label>
         <p class="muted small desktop-only">Everything you save goes into <code>Music/StemSiege/</code> (Packs, Stems, MIDI). Tip: in Ableton, drag that folder into the browser's Places so it's always one click away.</p>
         <p class="muted small web-only">In the web version, saved files go to your browser's Downloads folder. For drag-and-drop straight into your DAW and a tidy Music/StemSiege folder, install the desktop app.</p>
+      </div>
+      <div class="panel only-desktop" id="updPanel">
+        <h3>UPDATES</h3>
+        <p class="small">You have StemSiege <b id="verNow">…</b></p>
+        <div class="ctrl-row"><button id="updCheck" class="btn ghost">CHECK FOR UPDATES</button><span id="updStatus" class="status inline"></span></div>
+        <div id="updBox" class="hidden"></div>
+        <label class="checkrow"><input type="checkbox" id="updAuto" checked /> Check for updates when StemSiege opens</label>
       </div>
       <div class="panel">
         <h3>APP MODE</h3>
@@ -279,6 +286,7 @@
   <script src="core.js"></script>
   <script src="settings.js"></script>
   <script src="search.js"></script>
+  <script src="update.js"></script>
   <script src="pack.js"></script>
   <script src="split.js"></script>
   <script src="midi.js"></script>

@@ -453,3 +453,12 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .glink { display: flex; align-items: center; gap: 8px; }
 .glink .glabel { flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .glink .btn, .ggrab-box .btn { padding: 4px 9px; font-size: 10px; align-self: flex-start; }
+
+/* ---- v13: updates ---- */
+[data-tab="settings"] { position: relative; }
+[data-tab="settings"].has-update::after { content: ""; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; background: #ff2d4a; box-shadow: 0 0 0 2px #000; }
+#updBox { margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+#updBox.hidden { display: none; }
+.upd-new { color: var(--accent2, #3dffb0); }
+.upd-notes { color: var(--text); opacity: .85; margin-top: 6px; line-height: 1.6; max-height: 180px; overflow: auto; }
+#updBox .btn { align-self: flex-start; }

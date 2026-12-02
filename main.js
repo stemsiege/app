@@ -186,3 +186,73 @@ handle("grabDownload", async (id) => {
     return { file: describe(file) };
   } catch (e) { return { error: e.message || String(e) }; }
 });
+
+// ---------- Updates: ⚙ → CHECK FOR UPDATES ----------
+// Reads the latest public GitHub Release, and if it's newer, downloads the right installer
+// for this computer to Downloads and opens it. (Unsigned apps can't replace themselves on macOS,
+// so the person finishes by dragging StemSiege into Applications / running the installer.)
+const RELEASES_API = "https://api.github.com/repos/stemsiege/app/releases/latest";
+let updateAsset = null;
+
+function newerVersion(a, b) {
+  const pa = String(a).replace(/^v/, "").split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).replace(/^v/, "").split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+function pickAsset(assets) {
+  const by = (re) => assets.find((a) => re.test(a.name));
+  if (process.platform === "darwin") return process.arch === "arm64" ? by(/arm64.*\.dmg$/i) || by(/\.dmg$/i) : assets.find((a) => /\.dmg$/i.test(a.name) && !/arm64/i.test(a.name)) || by(/\.dmg$/i);
+  if (process.platform === "win32") return by(/\.exe$/i);
+  return by(/\.AppImage$/i) || by(/\.deb$/i);
+}
+
+handle("appVersion", async () => app.getVersion());
+handle("checkUpdate", async () => {
+  const current = app.getVersion();
+  try {
+    const r = await net.fetch(RELEASES_API, { headers: { accept: "application/vnd.github+json", "user-agent": "StemSiege/" + current } });
+    if (r.status === 404) return { current, latest: null, newer: false };
+    if (!r.ok) return { current, error: `GitHub answered ${r.status}` };
+    const rel = await r.json();
+    const latest = String(rel.tag_name || "").replace(/^v/, "");
+    const asset = pickAsset(rel.assets || []);
+    updateAsset = asset ? { url: asset.browser_download_url, name: asset.name, size: asset.size } : null;
+    return {
+      current, latest, newer: newerVersion(latest, current),
+      notes: String(rel.body || "").slice(0, 2000), page: rel.html_url,
+      asset: updateAsset ? { name: updateAsset.name, size: updateAsset.size } : null,
+    };
+  } catch (e) { return { current, error: e.message || String(e) }; }
+});
+handle("downloadUpdate", async () => {
+  const a = updateAsset;
+  if (!a || !/^https:\/\/github\.com\/stemsiege\/app\/releases\/download\//.test(a.url)) return { error: "Check for updates first." };
+  try {
+    const res = await net.fetch(a.url, { redirect: "follow" });
+    if (!res.ok) return { error: `Download answered ${res.status}` };
+    const total = +res.headers.get("content-length") || a.size || 0;
+    let target = path.join(downloadsDir(), a.name.replace(/[\\/:*?"<>|]/g, "_"));
+    target = nonexistent(target);
+    const part = target + ".part";
+    const fd = fs.openSync(part, "w");
+    let got = 0, last = 0;
+    try {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fs.writeSync(fd, Buffer.from(value));
+        got += value.length;
+        const now = Date.now();
+        if (now - last > 250) { last = now; win?.webContents.send("updateProgress", { got, total }); }
+      }
+    } finally { fs.closeSync(fd); }
+    if (a.size && got !== a.size) { try { fs.unlinkSync(part); } catch {} return { error: "The download was incomplete. Try again." }; }
+    fs.renameSync(part, target);
+    await shell.openPath(target); // opens the .dmg / runs the installer
+    return { file: target };
+  } catch (e) { return { error: e.message || String(e) }; }
+});
