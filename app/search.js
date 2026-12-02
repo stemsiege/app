@@ -1,6 +1,6 @@
 // DIG → SEARCH ONLINE (beta): finds free sample packs with Google, inside the app.
-// It runs Google searches for "free sample pack", "free samples" and "free midi pack"
-// (plus a Reddit-only pass of each) through a Google Programmable Search engine,
+// It runs two Google searches (the web + Reddit) for "free sample pack", "free samples" and
+// "free midi pack" (or your own words + "free") through a Google Programmable Search engine,
 // then merges the results into one list of cards.
 
 // Built-in engine (set when StemSiege's own Google engine is created). ⚙ Settings can override it.
@@ -66,9 +66,12 @@ function loadCse(cx) {
   return cseReady;
 }
 
+function needsRobotCheck() {
+  return /not a robot/i.test($("#gEngine").textContent) || !!$("#gEngine iframe[src*='recaptcha']");
+}
 function googleQuery(q) {
   return new Promise((resolve) => {
-    const t = setTimeout(() => { pending = null; resolve([]); }, 9000);
+    const t = setTimeout(() => { pending = null; resolve(needsRobotCheck() ? null : []); }, 9000);
     pending = { resolve: (r) => { clearTimeout(t); pending = null; resolve(r); } };
     google.search.cse.element.getElement("stemsiege").execute(q);
   });
@@ -78,13 +81,15 @@ function googleQuery(q) {
 function topic() { return [$("#gQuery").value.trim(), gCategory].filter(Boolean).join(" "); }
 function queries() {
   const t = topic();
-  const out = [];
-  for (const ph of PHRASES) {
-    const base = [t, ph].filter(Boolean).join(" ");
-    out.push({ q: `${base} ${EXCLUDE}`, src: "web" });
-    out.push({ q: `${base} (music OR producer OR beats OR drums OR midi) site:reddit.com`, src: "reddit" });
-  }
-  return out;
+  // One web query + one Reddit query per search (more than that and Google starts asking "are you a robot?").
+  const phrases = t
+    ? '(free OR "free download" OR "free kit" OR "free sample pack" OR "free samples" OR "free midi pack")'
+    : '("free sample pack" OR "free samples" OR "free midi pack")';
+  const base = [t, phrases].filter(Boolean).join(" ");
+  return [
+    { q: `${base} ${EXCLUDE}`, src: "web" },
+    { q: `${base} site:reddit.com`, src: "reddit" },
+  ];
 }
 
 let searchId = 0;
@@ -100,7 +105,7 @@ async function runSearch(force = true) {
   }
   $("#gSetup").classList.add("hidden");
 
-  const key = "gcache3:" + topic().toLowerCase();
+  const key = "gcache4:" + topic().toLowerCase();
   if (!force) {
     const c = (await chrome.storage.local.get(key))[key];
     if (c && Date.now() - c.at < CACHE_MS && c.items.length) { renderCards(c.items, true); return; }
@@ -116,7 +121,17 @@ async function runSearch(force = true) {
   for (let i = 0; i < qs.length; i++) {
     if (id !== searchId) return; // a newer search started
     setStatus(status, `Searching… ${i + 1}/${qs.length}`);
-    const results = await googleQuery(qs[i].q);
+    let results = await googleQuery(qs[i].q);
+    if (results === null) {
+      // Google wants a quick "I'm not a robot" tick. Show its box, wait for the tick, then carry on.
+      $("#gEngine").hidden = false;
+      $("#gEngine").classList.add("robot");
+      setStatus(status, "Google wants a quick check: tick \"I'm not a robot\" below, then results will load.", "err");
+      results = await new Promise((resolve) => { pending = { resolve: (r) => { pending = null; resolve(r); } }; });
+      $("#gEngine").hidden = true;
+      $("#gEngine").classList.remove("robot");
+      if (id !== searchId) return;
+    }
     for (const r of results) addResult(seen, r, qs[i].src);
     if (seen.size) renderCards([...seen.values()], false);
   }
