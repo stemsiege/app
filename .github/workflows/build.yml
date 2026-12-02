@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-15-intel, windows-latest, ubuntu-latest]   # Intel Mac runners still build the Apple-chip (arm64) .dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
