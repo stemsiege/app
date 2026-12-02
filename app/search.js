@@ -62,7 +62,7 @@ function loadCse(cx) {
           for (const s of SOURCES) {
             google.search.cse.element.render({
               div: s.div, tag: "searchresults-only", gname: s.gname,
-              attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: 20 },
+              attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: "filtered_cse" } // 10 per page (the most Google allows),
             });
           }
           resolve();
@@ -124,7 +124,7 @@ function queryFor(src) {
 let searchId = 0;
 let state = null; // { key, seen: Map, pages: {web, reddit}, more: {web, reddit}, live }
 
-function cacheKey() { return "gcache5:" + topic().toLowerCase(); }
+function cacheKey() { return "gcache6:" + topic().toLowerCase(); }
 function saveCache() {
   if (!state || !state.seen.size) return;
   chrome.storage.local.set({ [state.key]: { at: Date.now(), items: [...state.seen.values()], pages: state.pages } });
