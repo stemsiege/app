@@ -196,8 +196,9 @@ function renderGrid() {
   DRUM_LANES.forEach((lane, li) => {
     const row = document.createElement("div");
     row.className = "lane";
-    row.innerHTML = `<div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(9px, 1fr)); min-width:${steps * 9}px"></div>`;
+    row.innerHTML = `<div class="lane-head"><button class="lane-dl" title="Download the ${lane.name.toLowerCase()} MIDI">⬇</button><div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div></div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(9px, 1fr)); min-width:${steps * 9}px"></div>`;
     $(".lane-name", row).onclick = () => { audio(); playDrum(lane.id, actx.currentTime + 0.01, 110); };
+    $(".lane-dl", row).onclick = () => downloadDrumLane(li);
     const wrap = $(".steps", row);
     for (let s = 0; s < steps; s++) {
       const b = document.createElement("button");
@@ -244,15 +245,46 @@ $("#genre").addEventListener("change", () => {
   rollSynth();
 });
 
-$("#drumBounce").innerHTML = `<button id="dBounce" class="btn">BOUNCE MIDI</button><span id="drumChip"></span>`;
+$("#drumBounce").innerHTML = `<button id="dBounce" class="btn">⬇ ALL DRUMS (1 MIDI)</button><button id="dBounceEach" class="btn ghost">⬇ EACH DRUM SEPARATELY</button><span id="drumChip"></span>`;
+
+function laneNotes(li) {
+  const lane = DRUM_LANES[li];
+  return drumNotes(drumPat, +$("#swing").value, true).filter((n) => n.n === lane.note);
+}
+async function saveDrumMidi(notes, name, label, quiet) {
+  const data = writeMidi([{ name: label, channel: 9, notes }], { bpm: bpm(), title: "StemSiege " + label });
+  return saveToStash(new Blob([data], { type: "audio/midi" }), "MIDI", name, { kind: "midi", source: `FORGE · ${label} · ${bpm()} BPM` }, { quiet });
+}
+async function downloadDrumLane(li) {
+  const lane = DRUM_LANES[li], notes = laneNotes(li);
+  if (!notes.length) { toast("NOTHING ON " + lane.name, "Add some hits to this lane first."); return; }
+  await saveDrumMidi(notes, `${genre()}-${lane.id}-${bpm()}bpm.mid`, `${genre()} ${lane.id}`, false);
+}
 $("#dBounce").addEventListener("click", async () => {
   const notes = drumNotes(drumPat, +$("#swing").value, true);
   if (!notes.length) { toast("EMPTY PATTERN", "Add some hits first."); return; }
-  const data = writeMidi([{ name: `${genre()} drums`, channel: 9, notes }], { bpm: bpm(), title: "StemSiege drums" });
-  const entry = await saveToStash(new Blob([data], { type: "audio/midi" }), "MIDI", `${genre()}-drums-${bpm()}bpm.mid`, { kind: "midi", source: `FORGE · ${genre()} drums · ${bpm()} BPM` }, { quiet: true });
+  const entry = await saveDrumMidi(notes, `${genre()}-drums-${bpm()}bpm.mid`, `${genre()} drums`, true);
   sfx("get");
-  $("#drumChip").replaceChildren(dragChip(entry));
-  toast("ITEM GET!", "Drum MIDI forged. Drag the chip into your DAW (it uses General MIDI drum notes on channel 10).");
+  const chip = dragChip(entry);
+  $("#drumChip").replaceChildren(chip);
+  toast("ITEM GET!", "All drums in one MIDI file (General MIDI drum notes, channel 10). Drag it into your DAW:", dragChip(entry));
+});
+$("#dBounceEach").addEventListener("click", async () => {
+  const btn = $("#dBounceEach");
+  const lanes = DRUM_LANES.map((_, li) => li).filter((li) => laneNotes(li).length);
+  if (!lanes.length) { toast("EMPTY PATTERN", "Add some hits first."); return; }
+  btn.disabled = true;
+  const chips = [];
+  for (const li of lanes) {
+    const lane = DRUM_LANES[li];
+    const e = await saveDrumMidi(laneNotes(li), `${genre()}-${lane.id}-${bpm()}bpm.mid`, `${genre()} ${lane.id}`, true);
+    const c = dragChip(e); c.innerHTML = `<span class="grip">⠿</span>${lane.name}`; makeDraggable(c, e.downloadId);
+    chips.push(c);
+  }
+  btn.disabled = false;
+  sfx("get");
+  $("#drumChip").replaceChildren(...chips);
+  toast("DRUM KIT FORGED!", `${chips.length} separate MIDI files saved. Drag each lane from the chips under the grid.`);
 });
 
 // ---------- Synth ----------
@@ -290,14 +322,14 @@ function renderParts() {
         <div class="name" style="color:${PART_COLORS[p.id]}">${p.name}</div>
         <canvas class="roll" width="480" height="88"></canvas>
       </div>
-      <div class="actions"><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce">BOUNCE</button></span></div>`;
+      <div class="actions"><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>`;
     renderIcons(el);
     $(".mute", el).onclick = (e) => {
       synth.muted.has(p.id) ? synth.muted.delete(p.id) : synth.muted.add(p.id);
       el.classList.toggle("muted-part", synth.muted.has(p.id));
       e.currentTarget.textContent = synth.muted.has(p.id) ? "✕" : "♪";
     };
-    $(".reroll", el).onclick = () => { rollPart(p.id); $(".chip-slot", el).innerHTML = '<button class="btn bounce">BOUNCE</button>'; $(".bounce", el).onclick = () => bouncePart(p.id, el); };
+    $(".reroll", el).onclick = () => { rollPart(p.id); $(".chip-slot", el).innerHTML = '<button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button>'; $(".bounce", el).onclick = () => bouncePart(p.id, el); };
     $(".bounce", el).onclick = () => bouncePart(p.id, el);
     list.appendChild(el);
     drawRoll(p.id);
@@ -331,7 +363,8 @@ async function bouncePart(id, el) {
   const data = writeMidi([{ name: p.name.toLowerCase(), channel: 0, notes: synth.parts[id] }], { bpm: bpm(), title: `StemSiege ${p.name.toLowerCase()}` });
   const entry = await saveToStash(new Blob([data], { type: "audio/midi" }), "MIDI", `${fileKey()}-${genre()}-${id}-${bpm()}bpm.mid`, { kind: "midi", source: `FORGE · ${fileKey()} ${id} · ${bpm()} BPM` }, { quiet: true });
   sfx("get");
-  $(".chip-slot", el).replaceChildren(dragChip(entry));
+  const c = dragChip(entry); c.innerHTML = '<span class="grip">⠿</span>DRAG'; makeDraggable(c, entry.downloadId);
+  $(".chip-slot", el).replaceChildren(c);
 }
 $("#bounceAllParts").addEventListener("click", async () => {
   const tracks = SYNTH_PARTS.map((p) => ({ name: p.name.toLowerCase(), channel: p.channel, notes: synth.parts[p.id] || [] }));
@@ -342,9 +375,18 @@ $("#bounceAllParts").addEventListener("click", async () => {
   toast("ITEM GET!", "4-track MIDI forged. Most DAWs split it into separate tracks when you drop it in.");
 });
 
+$("#bounceEachPart").addEventListener("click", async () => {
+  const btn = $("#bounceEachPart"); btn.disabled = true;
+  for (const p of SYNTH_PARTS) {
+    const el = $(`.part[data-part="${p.id}"]`);
+    if (el && $(".bounce", el)) await bouncePart(p.id, el);
+  }
+  btn.disabled = false;
+  toast("SYNTHS FORGED!", "Chords, bass, arp and melody saved as separate MIDI files. Drag each one from its row.");
+});
 $("#sRoll").addEventListener("click", rollSynth);
 ["#key", "#scale", "#mood", "#sBars"].forEach((s) => $(s).addEventListener("change", rollSynth));
-$("#sPlay").insertAdjacentHTML("afterend", '<label class="mini"><input type="checkbox" id="sWithDrums" checked /> +DRUMS</label>');
+$("#sPlay").insertAdjacentHTML("afterend", '<label class="mini" title="Play your drum pattern under the synth parts"><input type="checkbox" id="sWithDrums" /> +DRUMS</label>');
 
 // ---------- init ----------
 drumPat = genDrums(genre(), drumBars(), 0.5);

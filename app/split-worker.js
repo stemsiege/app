@@ -8,7 +8,17 @@
 const N = 4096, HOP = 1024, HALF = N / 2;
 const OFFSET = N - HOP;          // first frame starts this far before sample 0
 const OLA_NORM = (2 * HOP) / N;  // Hann sums to N/(2·HOP) at this overlap
-const T_MED = 17, F_MED = 17; // median kernel sizes (frames, bins)
+const DEFAULTS = {
+  tMed: 17,        // time median (frames) for mids/highs
+  tMedLow: 17,     // time median for the low band (longer = kicks count as percussive, bass as harmonic)
+  fMed: 17,        // frequency median (bins)
+  power: 2,        // mask softness (Wiener-style exponent)
+  margin: 4,       // >1: a sound must clearly beat the other class to count as harmonic or as drums;
+                   //     the ambiguous remainder (vibrato vocals, breaths) goes to vocals/synths, not drums
+  cSmooth: 0,      // smooth the centre-ness score over ±1 frame and ±cSmooth bins
+  modWeight: 0,    // 0..1: how much "wobble" (vibrato) decides vocal vs steady synth
+  longSpan: 60,    // frames spanned by the long-term median used for the wobble test
+};
 
 // ---------- FFT (in-place, radix-2) ----------
 const rev = new Uint32Array(N);
@@ -45,7 +55,7 @@ function fft(re, im, inverse) {
 const win = new Float64Array(N);
 for (let i = 0; i < N; i++) win[i] = Math.sqrt(0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
 
-const scratch = new Float64Array(32);
+const scratch = new Float64Array(64);
 function median(vals, n) {
   for (let i = 0; i < n; i++) scratch[i] = vals[i];
   for (let i = 1; i < n; i++) { const v = scratch[i]; let j = i - 1; while (j >= 0 && scratch[j] > v) { scratch[j + 1] = scratch[j]; j--; } scratch[j + 1] = v; }
@@ -61,9 +71,13 @@ function taperDown(f, a, b) { // 1 below a, 0 above b, cosine in between
 function splitStems(L, R, sr, opts = {}, onProgress = () => {}) {
   const vocalFocus = opts.vocalFocus ?? 3;
   const bassCut = opts.bassCut ?? 160;
+  const P_ = { ...DEFAULTS, ...(opts.tuning || {}) };
+  const T_MED = Math.max(P_.tMed, P_.tMedLow) | 1, F_MED = P_.fMed | 1;
   const len = L.length;
   const F = Math.ceil((len + OFFSET) / HOP);
-  const K = T_MED, H = (T_MED - 1) / 2;
+  const LONG = P_.modWeight > 0 ? (P_.longSpan | 1) : 0;
+  const K = Math.max(T_MED, LONG || 1), H = (K - 1) / 2;
+  const hS = (P_.tMed - 1) / 2 | 0, hL = (P_.tMedLow - 1) / 2 | 0, hLong = (LONG - 1) / 2 | 0;
   const bins = HALF + 1;
 
   // per-bin static weights
@@ -86,7 +100,8 @@ function splitStems(L, R, sr, opts = {}, onProgress = () => {}) {
   const acc = [0, 1, 2].map(() => [new Float64Array(N), new Float64Array(N)]); // vocals, drums, bass
   const masks = [new Float64Array(bins), new Float64Array(bins), new Float64Array(bins)];
   const wr = new Float64Array(N), wi = new Float64Array(N);
-  const tvals = new Float64Array(K), fvals = new Float64Array(F_MED);
+  const tvals = new Float64Array(64), fvals = new Float64Array(F_MED);
+  const Cs = new Float64Array(bins);
   const clamp16 = (x) => { const v = Math.round(x * 32767); return v > 32767 ? 32767 : v < -32768 ? -32768 : v; };
 
   function analyse(t) {
@@ -119,18 +134,44 @@ function splitStems(L, R, sr, opts = {}, onProgress = () => {}) {
 
   function synth(p) {
     const slot = ring[p % K];
-    const lo = Math.max(0, p - H), hiF = Math.min(F - 1, p + H);
+    // smoothed centre-ness (less "watery" vocal mask)
+    if (P_.cSmooth > 0) {
+      const r = P_.cSmooth | 0;
+      for (let k = 0; k < bins; k++) {
+        let sum = 0, n = 0;
+        for (let t = Math.max(0, p - 1); t <= Math.min(F - 1, p + 1); t++) {
+          const C = ring[t % K].C;
+          for (let j = Math.max(0, k - r); j <= Math.min(bins - 1, k + r); j++) { sum += C[j]; n++; }
+        }
+        Cs[k] = sum / n;
+      }
+    } else Cs.set(slot.C);
+    const pw = P_.power;
     for (let k = 0; k < bins; k++) {
+      const half = low[k] > 0.5 ? hL : hS;
+      const lo = Math.max(0, p - half), hiF = Math.min(F - 1, p + half);
       let n = 0;
       for (let t = lo; t <= hiF; t++) tvals[n++] = ring[t % K].S[k];
       const Hm = median(tvals, n), Pm = slot.P[k];
-      const h2 = Hm * Hm, p2 = Pm * Pm;
-      const mH = (h2 + 1e-12) / (h2 + p2 + 2e-12);
-      const mP = 1 - mH;
-      const cen = Math.pow(slot.C[k], vocalFocus);
-      masks[0][k] = mH * (1 - low[k]) * hi[k] * cen; // vocals
-      masks[1][k] = mP;                              // drums
-      masks[2][k] = mH * low[k];                     // bass
+      const marg = 1 + (P_.margin - 1) * (1 - low[k]);  // full margin above the bass band, none in it
+      const hp = Math.pow(Hm, pw), pp = Math.pow(Pm, pw), bw = Math.pow(marg, pw);
+      const mHs = (hp + 1e-12) / (hp + bw * pp + 2e-12);   // clearly harmonic
+      const mP = (pp + 1e-12) / (pp + bw * hp + 2e-12);    // clearly percussive → drums
+      const mH = 1 - mP;                                    // harmonic + ambiguous residual
+      let wob = 1;
+      if (LONG) {
+        // steady tones (sustained synths) survive a long median; vocals with vibrato/pitch movement don't
+        const l2 = Math.max(0, p - hLong), h2 = Math.min(F - 1, p + hLong);
+        let m = 0;
+        for (let t = l2; t <= h2; t += 3) tvals[m++] = ring[t % K].S[k];
+        const Hl = median(tvals, m);
+        const steady = Math.min(1, Hl / (Hm + 1e-9));
+        wob = 1 - P_.modWeight * steady * steady;
+      }
+      const cen = Math.pow(Cs[k], vocalFocus);
+      masks[0][k] = mH * (1 - low[k]) * hi[k] * cen * wob; // vocals
+      masks[1][k] = mP;                                  // drums
+      masks[2][k] = mH * low[k];                         // bass
     }
     for (let s = 0; s < 3; s++) {
       const m = masks[s];

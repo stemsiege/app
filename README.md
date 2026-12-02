@@ -57,3 +57,19 @@ npm run dist       # builds an installer for the computer you're on → dist/
 - `main.js` + `preload.js`: the Electron desktop shell (saving, real drag-and-drop, Finder/Explorer, file pickers, recent downloads).
 - `.github/workflows/`: automatic installer builds and web publishing.
 - Fonts: Silkscreen, Pixelify Sans, IBM Plex Mono (SIL Open Font License, see `app/fonts`).
+
+## Show Google results inside StemSiege (optional, about 3 minutes)
+
+DIG → SEARCH ONLINE always works: it opens Google with a search tuned for free sample packs. To see the results inside StemSiege instead:
+
+1. Go to https://programmablesearchengine.google.com/ and sign in with your Google account → **Add**.
+2. Name: `StemSiege`. Under **What to search**, add up to 50 free-sample sites (Google now limits new engines to a list of sites), for example:
+   `bedroomproducersblog.com`, `99sounds.org`, `samplefocus.com`, `looperman.com`, `freesound.org`, `musicradar.com`, `samplescience.info`, `producerspot.com`, `magneticmag.com`, `cymatics.fm`, `ghosthack.de`, `loopmasters.com`, `soundpacks.com`, `wavsupply.net`, `reddit.com/r/Drumkits`
+3. Create → copy the **Search engine ID** (the "cx" value).
+4. In StemSiege: ⚙ → SEARCH ONLINE → paste the ID → SAVE.
+
+Google's free search box shows a few ads at the top of results. Links open in your normal browser.
+
+## Live preview + auto-publish (for development)
+
+Double-click **Start StemSiege Dev.command** (Mac) or run `python3 tools/dev.py`. It serves a live preview at http://localhost:5173 that reloads on every file change, and commits + pushes each change to GitHub about 6 seconds after you stop editing. The **Publish web version** workflow then updates the live site.

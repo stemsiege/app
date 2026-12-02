@@ -3,7 +3,7 @@ const STEMS = [
   { id: "vocals", label: "VOCALS", icon: "mic", color: "#00ccff" },
   { id: "drums", label: "DRUMS", icon: "drum", color: "#ffd23f" },
   { id: "bass", label: "BASS", icon: "wave", color: "#3dffb0" },
-  { id: "other", label: "OTHER", icon: "star", color: "#ff3d6e" },
+  { id: "other", label: "SYNTHS", icon: "keys", color: "#ff3d6e" },
 ];
 const MAX_SECONDS = 360;
 let splitAudio = null;   // { L, R, sr, name, duration }
@@ -104,7 +104,7 @@ function renderStems() {
         <div class="name" style="color:${s.color}">${s.label}</div>
         <canvas class="stem-wave" width="480" height="56"></canvas>
       </div>
-      <div class="actions bounce-slot"><button class="btn bounce">BOUNCE</button></div>`;
+      <div class="actions bounce-slot"><button class="btn bounce" title="Save this stem as a WAV">⬇ WAV</button></div>`;
     renderIcons(el);
     $(".play-btn", el).onclick = () => (playStem === s.id ? stopStem() : playStemAudio(s.id, 0));
     $(".stem-wave", el).onclick = (e) => {
@@ -177,7 +177,13 @@ async function bounceStem(id, quiet = false) {
   const song = safeName(splitResult.name);
   const entry = await saveToStash(encodeWav16(splitResult.out[id], splitResult.sr), `Stems/${song}`, `${song} - ${label[0] + label.slice(1).toLowerCase()}.wav`, { kind: "stem", source: splitResult.name }, { quiet });
   stemSaved[id] = entry;
-  $(".bounce-slot", row).replaceChildren(dragChip(entry));
+  const chip = dragChip(entry);
+  chip.innerHTML = '<span class="grip">⠿</span>DRAG';
+  makeDraggable(chip, entry.downloadId);
+  const again = document.createElement("button");
+  again.className = "btn ghost"; again.textContent = "📁"; again.title = "Show the file";
+  again.onclick = () => chrome.downloads.show(entry.downloadId);
+  $(".bounce-slot", row).replaceChildren(chip, again);
   return entry;
 }
 $("#bounceAllStems").addEventListener("click", async () => {

@@ -342,3 +342,48 @@ nav.modes button { font-size: 14px; letter-spacing: 1px; }
 /* desktop vs web */
 .mode-web #openFolder, .mode-web .desktop-only, .mode-web #recentBox { display: none !important; }
 .mode-desktop .web-only { display: none !important; }
+
+/* ---------- v0.9: one typeface everywhere (IBM Plex Mono) ---------- */
+*, *::before, *::after, ::placeholder { font-family: "Plex", ui-monospace, Menlo, monospace !important; }
+body { font-size: 13.5px; line-height: 1.55; }
+.logo-text { font-size: 18px; font-weight: 700; letter-spacing: 1px; text-shadow: none; }
+.logo-text b { font-weight: 700; text-shadow: none; }
+.ld-logo { font-size: 24px; font-weight: 700; text-shadow: none; }
+.ld-logo b { font-weight: 700; text-shadow: none; }
+nav.modes button { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
+.subtabs button, #digTabs button { font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+.btn, .chip { font-size: 12px; font-weight: 700; letter-spacing: .5px; }
+.btn.big { font-size: 13px; }
+.panel h3, .warnbox h3, .modal-box h3, .pack-name, .cart-title { font-size: 13px; font-weight: 700; letter-spacing: .5px; }
+.cart-title { font-size: 15px; }
+.ptitle, .name { font-weight: 700; }
+.badge, .type-tag, .src, .new, .tag, .warn-dot { font-size: 10.5px; font-weight: 700; letter-spacing: .3px; }
+.hud { font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+.filters label, .forge-bar label, .sliders label, .mini, .field { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.status, .ld-msg, .ld-skip { font-size: 12px; }
+.empty { font-size: 13px; line-height: 1.7; }
+.prog-line { font-size: 14px; font-weight: 700; }
+.toast b { font-size: 12px; font-weight: 700; letter-spacing: .5px; }
+.hint, .hint li { color: #7f93a6; font-size: 13px; line-height: 1.6; }
+ul.steps-list { margin: 10px 3px; padding-left: 20px; }
+ul.steps-list li { margin: 5px 0; }
+ul.steps-list li::marker { color: var(--accent); }
+/* SEARCH ONLINE: Google Programmable Search results, restyled to match */
+.gresults { margin: 8px 3px; }
+.gresults .gsc-control-cse, .gresults .gsc-results-wrapper-nooverlay, .gresults .gsc-webResult.gsc-result, .gresults .gsc-results { background: transparent !important; border: 0 !important; padding: 0 !important; }
+.gresults .gsc-webResult.gsc-result { background: var(--panel) !important; padding: 10px 12px !important; margin: 10px 0 !important; box-shadow: 0 0 0 2px var(--line); }
+.gresults .gs-title, .gresults .gs-title * { color: var(--white) !important; font-weight: 700 !important; text-decoration: none !important; font-size: 14px !important; }
+.gresults .gs-visibleUrl, .gresults .gs-visibleUrl * { color: var(--accent2) !important; font-size: 11.5px !important; }
+.gresults .gs-snippet { color: #a6b3bf !important; font-size: 12.5px !important; line-height: 1.5 !important; }
+.gresults .gsc-cursor-page { color: var(--accent2) !important; background: transparent !important; font-size: 13px !important; padding: 4px 8px !important; }
+.gresults .gsc-cursor-current-page { color: #000 !important; background: var(--accent) !important; }
+.gresults .gsc-above-wrapper-area, .gresults .gcsc-find-more-on-google { border: 0 !important; }
+.gresults .gsc-result-info, .gresults .gcsc-more-maybe-branding-root, .gresults .gcsc-find-more-on-google-text { color: var(--muted) !important; font-size: 11px !important; }
+.gresults .gs-image-box, .gresults .gs-web-image-box { display: none !important; }
+
+/* FORGE: per-lane downloads */
+.lane { grid-template-columns: 74px 1fr; }
+.lane-head { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.lane-dl { background: none; border: 0; color: var(--muted); padding: 0 2px; font-size: 13px; line-height: 1; }
+.lane-dl:hover { color: var(--accent); }
+#drumChip, #allPartsChip { display: inline-flex; flex-wrap: wrap; gap: 0; }
