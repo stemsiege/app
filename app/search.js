@@ -4,7 +4,7 @@
 // then merges the results into one list of cards.
 
 // Built-in engine (set when StemSiege's own Google engine is created). ⚙ Settings can override it.
-const DEFAULT_CX = "";
+const DEFAULT_CX = "c31e667e7a3614c17";
 
 const PHRASES = ['"free sample pack"', '"free samples"', '"free midi pack"'];
 const EXCLUDE = "-site:youtube.com -site:tiktok.com -site:instagram.com -site:facebook.com";
