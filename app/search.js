@@ -100,7 +100,7 @@ async function runSearch(force = true) {
   }
   $("#gSetup").classList.add("hidden");
 
-  const key = "gcache:" + topic().toLowerCase();
+  const key = "gcache2:" + topic().toLowerCase();
   if (!force) {
     const c = (await chrome.storage.local.get(key))[key];
     if (c && Date.now() - c.at < CACHE_MS && c.items.length) { renderCards(c.items, true); return; }
@@ -128,7 +128,9 @@ async function runSearch(force = true) {
 
 const BLOCK = /youtube\.com|tiktok\.com|instagram\.com|facebook\.com|pinterest\./i;
 function addResult(seen, r, src) {
-  const url = (r.url || r.unescapedUrl || "").split("#")[0];
+  let url = r.unescapedUrl || r.url || "";
+  try { const u = new URL(url); if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.searchParams.get("q")) url = u.searchParams.get("q"); } catch {}
+  url = url.split("#")[0];
   if (!url || BLOCK.test(url)) return;
   const k = url.replace(/^https?:\/\/(www\.|old\.|new\.)?/, "").replace(/\/$/, "").toLowerCase();
   if (seen.has(k)) { seen.get(k).hits++; return; }
@@ -136,10 +138,14 @@ function addResult(seen, r, src) {
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
   const isReddit = /reddit\.com$/.test(host);
   const sub = isReddit ? (url.match(/reddit\.com\/r\/([^/]+)/i) || [])[1] : "";
-  const text = `${r.titleNoFormatting || ""} ${r.contentNoFormatting || ""}`;
+  let snippet = (r.contentNoFormatting || "").trim();
+  let date = "", when = 0;
+  const dm = snippet.match(/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4})\s*\.\.\.\s*/);
+  if (dm) { date = dm[1]; when = Date.parse(dm[1]) || 0; snippet = snippet.slice(dm[0].length); }
+  const text = `${r.titleNoFormatting || ""} ${snippet}`;
   seen.set(k, {
     url, host, title: (r.titleNoFormatting || r.title || url).replace(/\s*[-|:]\s*Reddit\s*$/i, ""),
-    snippet: (r.contentNoFormatting || "").trim(),
+    snippet, date, when,
     source: isReddit ? (sub ? "r/" + sub : "REDDIT") : host,
     reddit: isReddit,
     midi: /\bmidi\b/i.test(text),
@@ -151,7 +157,7 @@ function addResult(seen, r, src) {
 
 function rank(items) {
   // Mix Reddit and web results, boosting pages that matched more than one search.
-  return [...items].sort((a, b) => (b.hits - a.hits) || (a.order - b.order));
+  return [...items].sort((a, b) => (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
 }
 
 
@@ -169,7 +175,7 @@ function renderCards(items, cached) {
     <div class="gcard${i.reddit ? " reddit" : ""}" data-n="${n}">
       <div class="gcard-top">
         <span class="gsrc">${esc(i.source)}</span>
-        ${i.midi ? '<span class="gtag">MIDI</span>' : ""}${i.zip ? '<span class="gtag">ZIP</span>' : ""}
+        ${i.date ? `<span class="gdate">${esc(i.date)}</span>` : ""}${i.midi ? '<span class="gtag">MIDI</span>' : ""}${i.zip ? '<span class="gtag">ZIP</span>' : ""}
       </div>
       <a class="gtitle" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
       ${i.snippet ? `<p class="gsnip">${esc(i.snippet)}</p>` : ""}
