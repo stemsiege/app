@@ -1,0 +1,36 @@
+# Builds StemSiege installers for macOS, Windows and Linux on GitHub's free runners.
+# Push this folder to a GitHub repo, then open the "Actions" tab → latest run → Artifacts.
+name: Build installers
+
+# Runs when you press "Run workflow" (Actions tab) or push a version tag like v0.9.0.
+# (Not on every auto-commit, so small edits don't trigger 10-minute installer builds.)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"   # unsigned builds (see README)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StemSiege-${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: ignore

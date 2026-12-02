@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StemSiege</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="crt"></div>
+
+  <!-- loading screen -->
+  <div id="loader">
+    <div class="ld-inner">
+      <img id="ldGif" src="img/loader.gif" alt="" width="416" height="256" />
+      <div class="ld-logo"><span data-icon="castle"></span>STEM<b>SIEGE</b></div>
+      <div class="pbar"><i id="ldBar"></i></div>
+      <div id="ldMsg" class="ld-msg">BOOTING…</div>
+      <div class="ld-skip">CLICK OR PRESS ANY KEY TO SKIP</div>
+    </div>
+  </div>
+  <script src="platform.js"></script>
+  <script src="loader.js"></script>
+
+  <header class="top">
+    <div class="logo-row">
+      <div class="logo"><span class="logo-icon" data-icon="castle"></span><span class="logo-text">STEM<b>SIEGE</b></span></div>
+      <div class="top-btns">
+        <button id="openFolder" class="icon-btn" title="Show the StemSiege folder in Finder">📁</button>
+        <button data-tab="settings" class="icon-btn" title="Settings"><span data-icon="gear"></span></button>
+      </div>
+    </div>
+    <div class="hud">
+      <span>LOOT <b id="hudLoot">0</b></span>
+      <span>STEMS <b id="hudStems">0</b></span>
+      <span>MIDI <b id="hudMidi">0</b></span>
+      <span class="hud-xp">XP <i id="hudXpBar"><em></em></i> <b id="hudLvl">LV1</b></span>
+    </div>
+    <nav class="modes">
+      <button data-tab="dig" class="active"><span data-icon="shovel"></span>DIG</button>
+      <button data-tab="split"><span data-icon="sword"></span>SPLIT</button>
+      <button data-tab="forge"><span data-icon="hammer"></span>FORGE</button>
+      <button data-tab="stash"><span data-icon="chest"></span>STASH</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= DIG ================= -->
+    <section id="tab-dig" class="tab active">
+      <div id="dig-opener" class="digpanel active">
+        <label id="packDrop" class="cartridge">
+          <input id="packFile" type="file" accept=".zip,audio/*" multiple hidden />
+          <span class="cart-icon" data-icon="chest"></span>
+          <span class="cart-title">OPEN A PACK</span>
+          <span class="cart-sub">Drop a sample pack .zip (or a folder) here, or click to choose one. No unzipping needed.</span>
+        </label>
+        <div class="ctrl-row center"><button id="packFolderBtn" class="btn ghost">CHOOSE FOLDER</button><input id="packFolder" type="file" webkitdirectory multiple hidden /></div>
+        <div id="recentBox" class="panel">
+          <h3>RECENT DOWNLOADS <button id="recentRefresh" class="icon-btn" title="Refresh">↻</button></h3>
+          <div id="recentList" class="recent-list"><div class="muted small">Looking in your Downloads folder…</div></div>
+        </div>
+        <div id="packInfo" class="panel hidden"></div>
+        <div id="packTools" class="hidden">
+          <div class="search"><input id="packFilter" type="search" placeholder="Filter samples…" autocomplete="off" /><button id="packSaveAll" class="btn">SAVE ALL</button></div>
+          <div class="chips" id="packTypes"></div>
+          <div id="packStatus" class="status"></div>
+        </div>
+        <div id="packList" class="list"></div>
+        <button id="packMore" class="btn ghost big hidden">SHOW MORE</button>
+        <p id="packHint" class="hint">Downloaded a free pack? Open the .zip here instead of unzipping it. Every sample gets a preview, a type tag (kick, snare, 808, loop…) and BPM/key where the filename has them. SAVE a sample, then drag it straight onto a track. Only audio and MIDI are pulled out: programs or scripts hidden in a pack are never extracted. RAR/7z aren't supported (unzip those first and choose the folder).</p>
+      </div>
+    </section>
+
+    <!-- ================= SPLIT ================= -->
+    <section id="tab-split" class="tab">
+      <label id="dropZone" class="cartridge">
+        <input id="splitFile" type="file" accept="audio/*" hidden />
+        <span class="cart-icon" data-icon="cart"></span>
+        <span class="cart-title">INSERT TRACK</span>
+        <span class="cart-sub">Drop an audio file here or click to choose · max 6 min</span>
+      </label>
+      <div id="splitSetup" class="panel hidden">
+        <div class="file-line"><span data-icon="note"></span><span id="splitName"></span><span id="splitDur" class="muted"></span></div>
+        <div class="sliders">
+          <label>VOCAL FOCUS <output id="vfOut">3</output>
+            <input id="vocalFocus" type="range" min="1" max="6" step="1" value="3" />
+            <small>Higher = only the most centred sounds count as vocals</small>
+          </label>
+          <label>BASS CUTOFF <output id="bcOut">160 Hz</output>
+            <input id="bassCut" type="range" min="80" max="300" step="10" value="160" />
+          </label>
+        </div>
+        <button id="splitGo" class="btn big">▶ START SPLIT</button>
+      </div>
+      <div id="splitProgress" class="panel hidden">
+        <div class="pbar"><i id="splitBar"></i></div>
+        <div id="splitMsg" class="status">LOADING…</div>
+      </div>
+      <div id="stemList" class="list"></div>
+      <div id="splitFooter" class="hidden">
+        <button id="bounceAllStems" class="btn">BOUNCE ALL STEMS</button>
+        <p class="muted small">This is a fast DSP split (no AI model), so it works offline in seconds. It does best on mixes with centred vocals and clear drums. Expect some bleed between stems.</p>
+      </div>
+    </section>
+
+    <!-- ================= FORGE ================= -->
+    <section id="tab-forge" class="tab">
+      <div class="forge-bar">
+        <label>BPM <input id="bpm" type="number" min="50" max="220" value="140" /></label>
+        <label>KEY
+          <select id="key">
+            <option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option>
+            <option>F#</option><option>G</option><option>G#</option><option selected>A</option><option>A#</option><option>B</option>
+          </select>
+        </label>
+        <label>SCALE
+          <select id="scale">
+            <option value="minor" selected>Minor</option>
+            <option value="major">Major</option>
+            <option value="dorian">Dorian</option>
+            <option value="phrygian">Phrygian</option>
+            <option value="harmonic">Harm. minor</option>
+          </select>
+        </label>
+        <label>STYLE
+          <select id="genre">
+            <option value="trap" selected>Trap</option>
+            <option value="drill">Drill</option>
+            <option value="boombap">Boom bap</option>
+            <option value="lofi">Lo-fi</option>
+            <option value="house">House</option>
+            <option value="dnb">DnB</option>
+            <option value="afro">Afrobeats</option>
+            <option value="dembow">Reggaeton</option>
+          </select>
+        </label>
+      </div>
+      <div class="subtabs">
+        <button data-sub="drums" class="active">DRUMS</button>
+        <button data-sub="synth">SYNTH</button>
+      </div>
+
+      <!-- DRUMS -->
+      <div id="sub-drums" class="subpanel active">
+        <div class="ctrl-row">
+          <button id="dRoll" class="btn">🎲 ROLL</button>
+          <button id="dPlay" class="btn ghost">▶ PLAY</button>
+          <label class="mini">BARS
+            <select id="dBars"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option></select>
+          </label>
+          <button id="dClear" class="btn ghost" title="Clear grid">CLR</button>
+        </div>
+        <div class="sliders two">
+          <label>COMPLEXITY <output id="cxOut">50</output><input id="complexity" type="range" min="0" max="100" value="50" /></label>
+          <label>SWING <output id="swOut">0%</output><input id="swing" type="range" min="0" max="60" value="0" /></label>
+        </div>
+        <div id="drumGrid" class="grid"></div>
+        <p class="muted small">Click a step to cycle off → hit → accent. Shift-click a hat step for rolls (×2 / ×3).</p>
+        <div id="drumBounce" class="bounce-row"></div>
+      </div>
+
+      <!-- SYNTH -->
+      <div id="sub-synth" class="subpanel">
+        <div class="ctrl-row">
+          <button id="sRoll" class="btn">🎲 ROLL ALL</button>
+          <button id="sPlay" class="btn ghost">▶ PLAY</button>
+          <label class="mini">MOOD
+            <select id="mood">
+              <option value="dark" selected>Dark</option>
+              <option value="emotional">Emotional</option>
+              <option value="dreamy">Dreamy</option>
+              <option value="happy">Happy</option>
+              <option value="jazzy">Jazzy</option>
+            </select>
+          </label>
+          <label class="mini">BARS
+            <select id="sBars"><option value="4" selected>4</option><option value="8">8</option></select>
+          </label>
+        </div>
+        <div id="progLine" class="prog-line"></div>
+        <div id="partList" class="list"></div>
+        <div class="bounce-row">
+          <button id="bounceAllParts" class="btn">BOUNCE ALL PARTS (1 FILE)</button>
+          <span id="allPartsChip"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STASH ================= -->
+    <section id="tab-stash" class="tab">
+      <div class="libbar">
+        <input id="libFilter" type="search" placeholder="FILTER STASH…" />
+        <button id="copySources" class="btn ghost" title="Copy a list of every pack and where it came from">COPY SOURCES</button>
+      </div>
+      <div class="chips" id="kindChips">
+        <button class="chip on" data-kind="">ALL</button>
+        <button class="chip" data-kind="loot">LOOT</button>
+        <button class="chip" data-kind="stem">STEMS</button>
+        <button class="chip" data-kind="midi">MIDI</button>
+      </div>
+      <p class="hint">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p>
+      <div id="libList" class="list"></div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section id="tab-settings" class="tab">
+      <div class="panel">
+        <h3>GAME OPTIONS</h3>
+                <label class="checkrow"><input type="checkbox" id="sfxOn" /> 8-bit sound effects</label>
+        <label class="checkrow"><input type="checkbox" id="showLoader" checked /> Show loading screen on open</label>
+        <label class="checkrow"><input type="checkbox" id="crtOn" checked /> CRT scanlines</label>
+        <p class="muted small desktop-only">Everything you save goes into <code>Music/StemSiege/</code> (Packs, Stems, MIDI). Tip: in Ableton, drag that folder into the browser's Places so it's always one click away.</p>
+        <p class="muted small web-only">In the web version, saved files go to your browser's Downloads folder. For drag-and-drop straight into your DAW and a tidy Music/StemSiege folder, install the desktop app.</p>
+      </div>
+      <div class="panel">
+        <h3>APP MODE</h3>
+        <p id="connStatus" class="small">Checking…</p>
+      </div>
+      <div class="ctrl-row">
+        <button id="saveSettings" class="btn">SAVE</button>
+        <span id="setStatus" class="status inline"></span>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts"></div>
+
+  <script src="core.js"></script>
+  <script src="settings.js"></script>
+  <script src="pack.js"></script>
+  <script src="split.js"></script>
+  <script src="midi.js"></script>
+  <script src="forge.js"></script>
+  <script src="stash.js"></script>
+</body>
+</html>
