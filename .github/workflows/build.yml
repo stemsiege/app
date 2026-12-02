@@ -1,9 +1,11 @@
-# Builds StemSiege installers for macOS, Windows and Linux on GitHub's free runners.
-# Push this folder to a GitHub repo, then open the "Actions" tab → latest run → Artifacts.
+# Builds StemSiege installers for macOS, Windows and Linux on GitHub's free runners,
+# then publishes them as a public GitHub Release named after the version in package.json
+# (e.g. v0.10.0). The desktop app's ⚙ → CHECK FOR UPDATES reads the latest release.
 name: Build installers
 
-# Runs when you press "Run workflow" (Actions tab) or push a version tag like v0.9.0.
+# Runs when you press "Run workflow" (Actions tab) or push a version tag like v0.10.0.
 # (Not on every auto-commit, so small edits don't trigger 10-minute installer builds.)
+# To release an update: bump "version" in package.json, update RELEASE_NOTES.md, run this.
 on:
   workflow_dispatch:
   push:
@@ -34,3 +36,24 @@ jobs:
             dist/*.AppImage
             dist/*.deb
           if-no-files-found: ignore
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: StemSiege ${{ steps.ver.outputs.version }}
+          body_path: RELEASE_NOTES.md
+          make_latest: "true"
+          files: installers/*
