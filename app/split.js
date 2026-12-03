@@ -31,7 +31,7 @@ async function loadSplitFile(file) {
   $("#splitBar").style.width = "10%";
   setStatus($("#splitMsg"), "READING CARTRIDGE…");
   try {
-    const ctx = new AudioContext();
+    let ctx; try { ctx = new AudioContext({ sampleRate: 44100 }); } catch { ctx = new AudioContext(); }
     const buf = await ctx.decodeAudioData(await file.arrayBuffer());
     ctx.close();
     if (buf.duration > MAX_SECONDS + 1) throw new Error(`Track is ${fmtTime(buf.duration)} — max is ${MAX_SECONDS / 60} min. Trim it first.`);
@@ -42,7 +42,7 @@ async function loadSplitFile(file) {
     $("#splitDur").textContent = fmtTime(buf.duration) + (splitAudio.mono ? " · MONO" : "");
     $("#splitProgress").classList.add("hidden");
     $("#splitSetup").classList.remove("hidden");
-    if (splitAudio.mono) toast("HEADS UP", "This file is mono, so vocals can't be found by stereo position. Drums and bass will still split.");
+    if (splitAudio.mono && splitMode() === "quick") toast("HEADS UP", "This file is mono, so QUICK SPLIT can't find vocals by stereo position. AI SPLIT works fine on mono.");
   } catch (err) {
     sfx("err");
     setStatus($("#splitMsg"), "CAN'T READ THAT FILE: " + err.message, "err");
@@ -56,8 +56,7 @@ async function makeSplitWorker() {
   } catch { return new Worker("split-worker.js"); }
 }
 
-$("#splitGo").addEventListener("click", async () => {
-  if (!splitAudio) return;
+async function runQuickSplit() {
   const { L, R, sr, name } = splitAudio;
   $("#splitGo").disabled = true;
   $("#splitProgress").classList.remove("hidden");
@@ -88,6 +87,110 @@ $("#splitGo").addEventListener("click", async () => {
   // copy so the original stays available for another pass
   const Lc = L.slice(), Rc = R.slice();
   worker.postMessage({ L: Lc, R: Rc, sr, opts: { vocalFocus: +$("#vocalFocus").value, bassCut: +$("#bassCut").value } }, [Lc.buffer, Rc.buffer]);
+}
+
+// ---------- AI SPLIT (HTDemucs, runs on this computer) ----------
+// The model separates by what each instrument sounds like, so drums stay drums and
+// vocals stay vocals. It is downloaded once (~170 MB) and kept for next time.
+const AI_ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.all.mjs";
+const AI_LIB = "https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js";
+const AI_MODEL = "https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx";
+const AI_CACHE = "stemsiege-ai-v1";
+let aiProc = null, aiLoading = null;
+
+function splitMode() { return ($('input[name="splitMode"]:checked') || {}).value || "ai"; }
+$$('input[name="splitMode"]').forEach((r) => r.addEventListener("change", () => $("#quickOpts").classList.toggle("hidden", splitMode() !== "quick")));
+
+async function aiModelBuffer(onProg) {
+  let cache = null;
+  try { cache = await caches.open(AI_CACHE); const hit = await cache.match(AI_MODEL); if (hit) return await hit.arrayBuffer(); } catch {}
+  const res = await fetch(AI_MODEL);
+  if (!res.ok) throw new Error("model download failed (" + res.status + ")");
+  const total = +res.headers.get("content-length") || 172e6;
+  const reader = res.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProg(Math.min(1, got / total), got); }
+  const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+  try { if (cache) await cache.put(AI_MODEL, new Response(buf.buffer.slice(0), { headers: { "content-type": "application/octet-stream" } })); } catch {}
+  return buf.buffer;
+}
+
+async function aiReady(onProg) {
+  if (aiProc) return aiProc;
+  if (!aiLoading) aiLoading = (async () => {
+    const [ort, lib] = await Promise.all([import(AI_ORT), import(AI_LIB)]);
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 4) : 1;
+    ort.env.webgpu = ort.env.webgpu || {}; ort.env.webgpu.powerPreference = "high-performance";
+    const hasGPU = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
+    const proc = new lib.DemucsProcessor({
+      ort,
+      sessionOptions: { executionProviders: hasGPU ? ["webgpu", "wasm"] : ["wasm"], graphOptimizationLevel: "basic" },
+      onProgress: (i) => aiOnProgress(i.progress),
+    });
+    const buf = await aiModelBuffer(onProg);
+    setStatus($("#splitMsg"), "WAKING THE AI…");
+    await proc.loadModel(buf);
+    proc.hasGPU = hasGPU;
+    return (aiProc = proc);
+  })().catch((e) => { aiLoading = null; throw e; });
+  return aiLoading;
+}
+
+let aiOnProgress = () => {};
+async function runAiSplit() {
+  const { L, R, sr, name, duration } = splitAudio;
+  $("#splitGo").disabled = true;
+  $("#splitProgress").classList.remove("hidden");
+  $("#splitBar").style.width = "0%";
+  const t0 = performance.now();
+  try {
+    if (sr !== 44100) throw new Error("this browser couldn't convert the track to 44.1 kHz");
+    let cached = false;
+    try { cached = !!(await (await caches.open(AI_CACHE)).match(AI_MODEL)); } catch {}
+    setStatus($("#splitMsg"), cached ? "LOADING THE AI…" : "DOWNLOADING THE AI MODEL (ONE TIME, ~170 MB)…");
+    const proc = await aiReady((p, got) => {
+      $("#splitBar").style.width = Math.round(p * 30) + "%";
+      setStatus($("#splitMsg"), `DOWNLOADING THE AI MODEL (ONE TIME) · ${Math.round(got / 1e6)} / 172 MB`);
+    });
+    const slow = proc.hasGPU ? "" : " · NO GPU, THIS TAKES A FEW MINUTES";
+    aiOnProgress = (p) => {
+      const pct = Math.round(p * 100);
+      $("#splitBar").style.width = Math.round(30 + p * 70) + "%";
+      setStatus($("#splitMsg"), `AI SPLITTING… ${pct}%${slow}`);
+    };
+    aiOnProgress(0);
+    await new Promise((r) => setTimeout(r, 30)); // let the screen update first
+    const res = await proc.separate(L.slice(), R.slice());
+    const out = {}, peaks = {};
+    const map = { vocals: "vocals", drums: "drums", bass: "bass", other: "other" };
+    for (const [k, id] of Object.entries(map)) {
+      const a = res[k].left, b = res[k].right, n = Math.min(a.length, L.length);
+      const ia = new Int16Array(n), ib = new Int16Array(n);
+      for (let i = 0; i < n; i++) {
+        ia[i] = Math.max(-32768, Math.min(32767, Math.round(a[i] * 32767)));
+        ib[i] = Math.max(-32768, Math.min(32767, Math.round(b[i] * 32767)));
+      }
+      out[id] = [ia, ib];
+      const B = 240, pk = new Float32Array(B), step = Math.max(1, Math.floor(n / B));
+      for (let i = 0; i < B; i++) { let m = 0; for (let j = i * step, e = Math.min(n, j + step); j < e; j += 4) { const v = Math.max(Math.abs(ia[j]), Math.abs(ib[j])); if (v > m) m = v; } pk[i] = m / 32768; }
+      peaks[id] = pk;
+    }
+    splitResult = { out, peaks, sr, name };
+    $("#splitBar").style.width = "100%";
+    setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(0)}s · 4 AI STEMS UNLOCKED`, "ok");
+    sfx("get");
+    renderStems();
+  } catch (err) {
+    console.error(err);
+    sfx("err");
+    setStatus($("#splitMsg"), "AI SPLIT FAILED: " + (err && err.message || err) + ". Check your connection, or choose QUICK SPLIT.", "err");
+  } finally {
+    $("#splitGo").disabled = false;
+  }
+}
+
+$("#splitGo").addEventListener("click", () => {
+  if (!splitAudio) return;
+  if (splitMode() === "quick") runQuickSplit(); else runAiSplit();
 });
 
 function renderStems() {

@@ -1,9 +1,6 @@
 **New in this version**
 
-- New Witchfire look: ember orange, flame yellow and witchfire green on true black, a skull-in-headphones logo and a pixel blackletter StemSiege wordmark.
-- The skull logo in the top left now nods along to the beat (it speeds up when you hover over it).
-- New app icon to match.
-- New loading screen: LOADING... on a dark stone wall, torches flickering either side and pixel bats flying around it.
-- Updating is clearer: once an update has downloaded, a box explains exactly how to install it and how to check it worked. StemSiege closes when you close the box, so the new version can replace it.
+- SPLIT now uses AI. Vocals, drums, bass and synths come out cleanly separated, with far less bleed between them. It runs on your computer, so your audio is never uploaded. The first AI split downloads the model once (about 170 MB). QUICK SPLIT is still there for instant, offline splits.
+- Bigger StemSiege logo, and the skull is alive: its eyes follow your cursor, it gets angry and shakes the closer you get, and if you get too close a tiny knight appears to warn you.
 
 **Installing on Mac:** use ⚙ → CHECK FOR UPDATES, or download the arm64 .dmg and drag StemSiege into Applications.

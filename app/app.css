@@ -550,19 +550,27 @@ body.gsc-overflow-hidden, html.gsc-overflow-hidden { overflow: visible !importan
 
 /* ---- v18: Torchlight logo — skull in headphones + pixel-blackletter wordmark ---- */
 .wordmark, .wordmark * { font-family: "Jacquard 24", "Silk", monospace !important; font-weight: 400 !important; letter-spacing: 1px; text-transform: none; }
-.logo-text.wordmark { font-size: 30px; line-height: 1; color: var(--white); text-shadow: 2px 2px 0 #000; }
+.logo-text.wordmark { font-size: 42px; line-height: 1; color: var(--white); text-shadow: 2px 2px 0 #000; }
 .logo-text.wordmark b { color: var(--accent); margin-left: 0; text-shadow: 2px 2px 0 #3a1d08; }
-.logo-icon svg { width: 30px; height: 30px; color: var(--accent); }
+.logo-icon svg { width: 44px; height: 44px; color: var(--accent); display: block; }
 .ld-logo .wordmark { font-size: 40px; line-height: 1; color: var(--white); text-shadow: 3px 3px 0 #000; }
 .ld-logo .wordmark b { color: var(--accent); text-shadow: 3px 3px 0 #3a1d08; }
 .ld-logo svg { width: 40px; height: 40px; color: var(--accent); }
 
-/* Animated logo: the skull nods to the beat, headphones pulse ember-to-flame, eyes glint */
-.logo-icon svg { transform-origin: 50% 85%; animation: ssNod 1.25s steps(1) infinite; }
-.logo-icon svg rect:not([fill]) { animation: ssPhones 1.25s steps(1) infinite; }
-.logo-icon svg rect[fill="var(--hp)"] { animation: ssEyes 5s steps(1) infinite; }
-.logo:hover .logo-icon svg, .logo:hover .logo-icon svg rect:not([fill]) { animation-duration: .62s; }
-@keyframes ssNod { 0%{transform:translateY(0)} 50%{transform:translateY(1.9px)} }
-@keyframes ssPhones { 0%{fill:var(--accent)} 50%{fill:var(--coin)} }
-@keyframes ssEyes { 0%,86%,100%{fill:var(--hp)} 88%{fill:#ffffff} 90%{fill:var(--hp)} 92%{fill:#ffffff} 94%{fill:var(--hp)} }
-@media (prefers-reduced-motion: reduce) { .logo-icon svg, .logo-icon svg rect { animation: none !important; } }
+/* Living logo: eyes follow the cursor, the skull shakes when you get close, a knight warns you */
+.logo { position: relative; gap: 10px; }
+.logo-icon { display: block; width: 44px; height: 44px; }
+.ss-knight { position: absolute; left: 40px; top: 30px; z-index: 30; width: 30px; height: 30px; pointer-events: none;
+  opacity: 0; transform: translateY(8px); transition: opacity .12s steps(2), transform .12s steps(2); }
+.ss-knight.on { opacity: 1; transform: translateY(0); animation: ssKnight .5s steps(2) infinite; }
+.ss-knight svg { width: 30px; height: 30px; display: block; }
+.ss-bubble { position: absolute; left: 34px; top: -14px; white-space: nowrap; font: 700 12px "Plex", monospace; letter-spacing: 1px;
+  color: #000; background: #fff; padding: 5px 8px; box-shadow: 0 0 0 3px #000, 3px 3px 0 3px var(--accent); }
+.ss-bubble::before { content: ""; position: absolute; left: -9px; top: 12px; width: 6px; height: 6px; background: #fff; box-shadow: -3px 3px 0 #fff, 0 0 0 3px #000; }
+@keyframes ssKnight { 0% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ss-knight.on { animation: none; } }
+.split-modes { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.mode-opt { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 8px; align-items: start; padding: 8px 10px; background: var(--panel2); box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.mode-opt b { color: var(--accent); white-space: nowrap; }
+.mode-opt .muted { grid-column: 2 / -1; font-size: 12px; line-height: 1.45; }
+.mode-opt:has(input:checked) { box-shadow: 0 0 0 2px var(--accent); }
