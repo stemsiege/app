@@ -4,8 +4,8 @@
 (() => {
   const XP_FOR = { save: 10, stem: 10, midi: 15, pack: 15, split: 50, search: 3, daily: 20 };
   const RANKS = [
-    [1, "CRATE PEASANT"], [2, "LOOP SQUIRE"], [3, "SAMPLE SCOUT"], [5, "BEAT KNIGHT"], [7, "DRUM PALADIN"],
-    [9, "STEM SORCERER"], [12, "MIDI WARLOCK"], [15, "BASS BARON"], [19, "SIEGE LORD"], [25, "LEGEND OF THE CRYPT"],
+    [1, "CRATE ROOKIE"], [2, "LOOP SQUIRE"], [3, "SAMPLE SCOUT"], [5, "BEAT KNIGHT"], [7, "DRUM PALADIN"],
+    [9, "STEM SORCERER"], [12, "MIDI WARLOCK"], [15, "BASS CHAMPION"], [19, "SIEGE MASTER"], [25, "LEGEND OF THE CRYPT"],
   ];
   const ACH = [
     { id: "first_loot", icon: "🗝", name: "FIRST LOOT", desc: "Save your first sample.", test: (s) => s.counts.save >= 1 },
