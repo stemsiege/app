@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Download StemSiege: the free 8-bit producer toolbox</title>
+<meta name="description" content="Free sample pack finder, AI stem splitter and MIDI generator for producers. Download StemSiege for Mac, Windows or Linux, or use it in your browser." />
+<meta property="og:title" content="Download StemSiege" />
+<meta property="og:description" content="The free 8-bit producer toolbox: find free sample packs, split any track into stems, forge MIDI." />
+<meta property="og:image" content="https://stemsiege.github.io/app/icons/128.png" />
+<link rel="icon" type="image/png" href="../icons/128.png" />
+<style>
+@font-face { font-family: "Plex"; src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Plex"; src: url("../fonts/IBMPlexMono-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Jacquard 24"; src: url("../fonts/Jacquard24-Latin.woff2") format("woff2"); font-display: block; }
+:root { --bg:#000; --panel:#141613; --panel2:#1c1f1a; --line:#34382c; --text:#f2eee2; --white:#fbf7ec; --muted:#b9b5a3; --accent:#ff7d1f; --accent-dk:#8a3a00; --coin:#ffe03a; --hp:#ff3355; --ok:#45ff8f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "Plex", ui-monospace, monospace; }
+body { min-height: 100vh; background-image: linear-gradient(#0c0d0b 2px, transparent 2px), linear-gradient(90deg, #0c0d0b 2px, transparent 2px); background-size: 48px 48px; }
+a { color: var(--accent); }
+a:hover { color: var(--coin); }
+main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand svg { width: 72px; height: 72px; display: block; }
+.wordmark { font: 400 64px/1 "Jacquard 24", serif; color: var(--white); text-shadow: 3px 3px 0 #000; }
+.wordmark b { font-weight: 400; color: var(--accent); text-shadow: 0 0 18px rgba(255,125,31,.45), 3px 3px 0 #3a1d08; }
+.tag { margin: 14px 0 34px; font-size: 18px; color: var(--muted); max-width: 52ch; }
+.tag strong { color: var(--white); }
+.card { background: var(--panel); box-shadow: 0 0 0 3px var(--line); padding: 26px; }
+.btn { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 20px "Plex", monospace; letter-spacing: 1px;
+  color: #1a0a00; background: var(--accent); padding: 18px 26px; box-shadow: 6px 6px 0 var(--accent-dk); transition: transform .08s steps(2), box-shadow .08s steps(2); }
+.btn:hover { color: #1a0a00; transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--accent-dk); }
+.btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--accent-dk); }
+.btn.loading { opacity: .7; }
+.meta { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.alt { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+.alt a { color: var(--muted); }
+.alt a:hover { color: var(--white); }
+.web { margin-top: 22px; padding-top: 18px; border-top: 2px dashed var(--line); font-size: 14px; color: var(--muted); }
+.web a { font-weight: 700; }
+h2 { font: 700 14px "Plex", monospace; letter-spacing: 2px; color: var(--coin); margin: 38px 0 12px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 0; flex-wrap: wrap; }
+.tabs button { font: 700 13px "Plex", monospace; letter-spacing: 1px; color: var(--muted); background: transparent; border: 0; padding: 10px 14px; cursor: pointer; box-shadow: inset 0 -3px 0 transparent; }
+.tabs button[aria-selected="true"] { color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.steps { margin: 0; padding: 20px 22px 20px 44px; background: var(--panel); box-shadow: 0 0 0 3px var(--line); }
+.steps li { margin: 6px 0; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+.steps b { color: var(--white); }
+.steps .note { list-style: none; margin-left: -22px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+code { font: 13px "Plex", monospace; background: var(--panel2); padding: 1px 6px; color: var(--white); }
+.feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.feat { background: var(--panel); box-shadow: 0 0 0 3px var(--line); padding: 16px; }
+.feat b { display: block; font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
+.feat span { font-size: 13px; color: var(--muted); }
+footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+footer .free { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+.hidden { display: none !important; }
+@media (max-width: 520px) { .wordmark { font-size: 48px; } .brand svg { width: 54px; height: 54px; } .btn { font-size: 17px; padding: 16px 18px; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <svg id="skull" viewBox="0 2 16 12" shape-rendering="crispEdges" role="img" aria-label="StemSiege skull logo"></svg>
+    <div class="wordmark">Stem<b>Siege</b></div>
+  </div>
+  <p class="tag"><strong>The free 8-bit producer toolbox.</strong> Find free sample packs, split any track into clean stems and forge fresh MIDI, all in one app.</p>
+
+  <section class="card" id="getit">
+    <div id="mobileNote" class="hidden">
+      <p style="margin-top:0">The StemSiege app is for <b>Mac, Windows and Linux</b>. Open this page on your computer to download it, or try the web version now.</p>
+    </div>
+    <a id="dlBtn" class="btn loading" href="https://github.com/stemsiege/app/releases/latest">⬇ <span id="dlLabel">DOWNLOAD STEMSIEGE</span></a>
+    <div class="meta" id="dlMeta">Free · no ads · no account</div>
+    <div class="alt" id="alt"></div>
+    <div class="web">Don't want to install anything? <a href="../">Use StemSiege in your browser →</a></div>
+  </section>
+
+  <h2>INSTALLING</h2>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-os="mac" aria-selected="false">MAC</button>
+    <button role="tab" data-os="win" aria-selected="false">WINDOWS</button>
+    <button role="tab" data-os="linux" aria-selected="false">LINUX</button>
+  </div>
+  <ol class="steps" data-os="mac">
+    <li>Open the downloaded <code>.dmg</code> and drag <b>StemSiege</b> into <b>Applications</b>.</li>
+    <li>Open StemSiege from Applications. The first time, your Mac will say it can't check the app. Click <b>Done</b>.</li>
+    <li>Open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>, then <b>Open</b>.</li>
+    <li class="note">You only do this once. StemSiege is a free app from an independent developer, which is why your Mac asks first.</li>
+  </ol>
+  <ol class="steps hidden" data-os="win">
+    <li>Run the downloaded <code>StemSiege Setup</code> file.</li>
+    <li>If Windows says <b>"Windows protected your PC"</b>, click <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>StemSiege installs and opens. You'll find it in the Start menu.</li>
+    <li class="note">Windows shows that message for apps from independent developers. You only see it once.</li>
+  </ol>
+  <ol class="steps hidden" data-os="linux">
+    <li><b>AppImage</b> (any distro): right-click the file → Properties → allow running as a program, or run <code>chmod +x StemSiege-*.AppImage</code>, then open it.</li>
+    <li><b>Ubuntu / Debian:</b> download the <code>.deb</code> and open it with Software Install, or run <code>sudo apt install ./stemsiege_*.deb</code>.</li>
+  </ol>
+
+  <h2>WHAT'S INSIDE</h2>
+  <div class="feats">
+    <div class="feat"><b style="color:var(--accent)">DIG</b><span>Searches Google, Reddit and sample blogs for free packs. Open a pack's zip without unzipping.</span></div>
+    <div class="feat"><b style="color:var(--ok)">SPLIT</b><span>AI splits any song into vocals, drums, bass and synths, on your computer.</span></div>
+    <div class="feat"><b style="color:var(--coin)">FORGE</b><span>Drum and synth MIDI in one click, ready to drag into your DAW.</span></div>
+  </div>
+
+  <footer>
+    <span class="free">FREE · NO ADS · NO ACCOUNT</span><br />
+    Already have it? Get the newest version in the app: <b>⚙ → CHECK FOR UPDATES</b>.<br />
+    <a href="https://github.com/stemsiege/app/releases/latest">All downloads and release notes</a>
+  </footer>
+</main>
+
+<script>
+// Skull logo
+(function () {
+  var rows = ["................","................","....hhhhhhhh....","..hh........hh..",".h...ssssss...h.",".h..ssssssss..h.","h..ssssssssss..h","h..ssssssssss..h","hh.ssddssddss.hh","hh.ssdessedss.hh","hh.ssssddssss.hh","hh..ssssssss..hh","....ssssssss....",".....s.ss.s.....","................","................"];
+  var fill = { h: "#ff7d1f", s: "#fbf7ec", d: "#000", e: "#ff3355" }, r = "";
+  rows.forEach(function (row, y) { row.split("").forEach(function (c, x) { if (c !== ".") r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill[c] + '"/>'; }); });
+  document.getElementById("skull").innerHTML = r;
+})();
+
+// Pick the right download for this computer, using the latest GitHub release.
+(async function () {
+  var RELEASES = "https://github.com/stemsiege/app/releases/latest";
+  var ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  var mobile = /iPhone|iPad|iPod|Android/i.test(ua) || (/Mac/.test(plat) && navigator.maxTouchPoints > 1);
+  var os = /Win/i.test(plat + ua) ? "win" : /Linux|X11|CrOS/i.test(plat + ua) && !/Android/i.test(ua) ? "linux" : "mac";
+
+  async function macIsIntel() {
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        var v = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+        if (v.architecture) return v.architecture === "x86";
+      }
+    } catch (e) {}
+    try {
+      var gl = document.createElement("canvas").getContext("webgl");
+      var ext = gl && gl.getExtension("WEBGL_debug_renderer_info");
+      var r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "";
+      if (/Apple (M\d|GPU)/i.test(r)) return false;
+      if (/Intel|AMD|Radeon/i.test(r)) return true;
+    } catch (e) {}
+    return false; // most Macs sold since 2021 are Apple silicon
+  }
+
+  // Install steps tabs
+  function showSteps(which) {
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.os === which ? "true" : "false"); });
+    document.querySelectorAll(".steps").forEach(function (s) { s.classList.toggle("hidden", s.dataset.os !== which); });
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { showSteps(b.dataset.os); }); });
+  showSteps(os);
+
+  var btn = document.getElementById("dlBtn"), label = document.getElementById("dlLabel"), meta = document.getElementById("dlMeta"), alt = document.getElementById("alt");
+  if (mobile) {
+    document.getElementById("mobileNote").classList.remove("hidden");
+    btn.href = "../"; label.textContent = "OPEN THE WEB VERSION"; btn.classList.remove("loading");
+    meta.textContent = "Free · no ads · no account · works in your browser";
+  }
+
+  var assets = {};
+  var version = "";
+  try {
+    var res = await fetch("https://api.github.com/repos/stemsiege/app/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error(res.status);
+    var rel = await res.json();
+    version = (rel.tag_name || "").replace(/^v/, "");
+    (rel.assets || []).forEach(function (a) {
+      var n = a.name, it = { url: a.browser_download_url, size: a.size };
+      if (/arm64\.dmg$/i.test(n)) assets.macArm = it;
+      else if (/\.dmg$/i.test(n)) assets.macIntel = it;
+      else if (/\.exe$/i.test(n)) assets.win = it;
+      else if (/\.AppImage$/i.test(n)) assets.appimage = it;
+      else if (/\.deb$/i.test(n)) assets.deb = it;
+    });
+  } catch (e) { /* fall back to the releases page */ }
+
+  var mb = function (it) { return it && it.size ? Math.round(it.size / 1e6) + " MB" : ""; };
+  var LABELS = {
+    macArm: "Mac (Apple silicon: M1, M2, M3, M4…)", macIntel: "Mac (Intel)", win: "Windows", appimage: "Linux (AppImage)", deb: "Linux (.deb)"
+  };
+  var pick;
+  if (os === "mac") pick = (await macIsIntel()) ? "macIntel" : "macArm";
+  else if (os === "win") pick = "win";
+  else pick = "appimage";
+
+  if (!mobile) {
+    var main = assets[pick];
+    btn.href = main ? main.url : RELEASES;
+    label.textContent = "DOWNLOAD FOR " + (os === "mac" ? "MAC" : os === "win" ? "WINDOWS" : "LINUX");
+    btn.classList.remove("loading");
+    meta.textContent = [LABELS[pick], version && "v" + version, mb(main), "Free · no ads · no account"].filter(Boolean).join(" · ");
+  }
+  var links = Object.keys(LABELS).filter(function (k) { return mobile || k !== pick; }).map(function (k) {
+    var it = assets[k];
+    return '<a href="' + (it ? it.url : RELEASES) + '">' + LABELS[k] + "</a>";
+  });
+  alt.innerHTML = (mobile ? "Downloads: " : "Other computers: ") + links.join("");
+})();
+</script>
+</body>
+</html>
