@@ -291,3 +291,51 @@ handle("cseRun", async (args) => {
     return { error: e.message || String(e) };
   }
 });
+
+// ---------- DIG → DOWNLOADS: browse the Downloads folder ----------
+const MIDI_EXT = /\.(mid|midi)$/i;
+function countAudio(dir, limit = 2000) {
+  let n = 0;
+  const walk = (d, depth) => {
+    if (n >= limit || depth > 6) return;
+    let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (n >= limit) return;
+      if (e.name.startsWith(".") || e.name === "__MACOSX") continue;
+      if (e.isDirectory()) walk(path.join(d, e.name), depth + 1);
+      else if (AUDIO_EXT.test(e.name) || MIDI_EXT.test(e.name)) n++;
+    }
+  };
+  walk(dir, 0);
+  return n;
+}
+function insideDownloads(p) {
+  const rel = path.relative(downloadsDir(), path.resolve(p));
+  return rel && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+handle("listDownloads", async () => {
+  const dir = downloadsDir();
+  let ents = [];
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { dir, error: "Couldn't read your Downloads folder." }; }
+  const items = [];
+  for (const e of ents) {
+    if (e.name.startsWith(".") || /\.(part|crdownload|download)$/i.test(e.name)) continue;
+    const full = path.join(dir, e.name);
+    let st; try { st = fs.statSync(full); } catch { continue; }
+    if (e.isDirectory()) {
+      if (/\.app$/i.test(e.name)) continue;
+      const count = countAudio(full);
+      if (count) items.push({ kind: "folder", name: e.name, path: full, modified: st.mtimeMs, count });
+    } else if (/\.zip$/i.test(e.name)) items.push({ kind: "zip", ...describe(full) });
+    else if (MIDI_EXT.test(e.name)) items.push({ kind: "midi", ...describe(full) });
+    else if (AUDIO_EXT.test(e.name)) items.push({ kind: "audio", ...describe(full) });
+  }
+  items.sort((a, b) => b.modified - a.modified);
+  return { dir, items: items.slice(0, 400) };
+});
+handle("folderAudio", async (p) => {
+  if (!p || !insideDownloads(p) || !fs.existsSync(p)) return [];
+  return walkAudio(p, p).sort((a, b) => a.relPath.localeCompare(b.relPath));
+});
+handle("openDownloads", async () => { shell.openPath(downloadsDir()); return true; });

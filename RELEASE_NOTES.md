@@ -1,7 +1,6 @@
 **New in this version**
 
-- Fixed: DIG → SEARCH ONLINE in the desktop app ("Cannot read properties of undefined"). Searches now run through StemSiege's own web page, and Google's "I'm not a robot" check pops up in its own window if it's ever needed.
-- New ♥ SUPPORT tab (top right): donate to StemSiege with PayPal.
-- Fixed: the Mac app is now signed for Apple-chip Macs, so it no longer says it's "damaged".
+- DIG → **MY DOWNLOADS**: see the sample packs, sample folders, samples and MIDI in your Downloads folder, newest first. Open packs and folders in the pack opener, preview samples, and drag samples or MIDI straight onto a track.
+- DIG → SEARCH ONLINE: every result is now marked **EASY DOWNLOAD** (a direct download is on the page, so ⬇ GRAB brings it straight in) or **REQUIRES EXTRA STEPS** (it needs an email, a follow, a sign-in or another click). Easy ones come first, and "Easy downloads only" hides the rest.
 
-**Installing on Mac:** open the .dmg (arm64 for Apple-chip Macs), drag StemSiege into Applications and replace the old one. The first time, right-click StemSiege → Open.
+**Installing on Mac:** open the .dmg (arm64 for Apple-chip Macs), drag StemSiege into Applications and replace the old one. Or just use ⚙ → CHECK FOR UPDATES.

@@ -153,6 +153,14 @@ async function saveBlobNative(blob, relPath) {
     window.fileFromPath = async (p) => { const info = await native("tokenForPath", p); return info ? fetchLocal(info) : null; };
     window.revealRoot = () => native("reveal", "");
     window.listRecentZips = () => native("listRecentZips");
+    window.listDownloads = () => native("listDownloads");
+    window.folderFiles = async (p) => {
+      const files = [];
+      for (const info of await native("folderAudio", p)) { const f = await fetchLocal(info); f.relPath = info.relPath; files.push(f); }
+      return files;
+    };
+    window.revealPath = (p) => native("reveal", p);
+    window.dragPaths = (paths) => native("startDrag", paths);
     window.fetchLocal = fetchLocal;
   } else {
     window.fileFromPath = async () => null;

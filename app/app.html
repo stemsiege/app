@@ -50,6 +50,7 @@
     <section id="tab-dig" class="tab active">
       <div class="subtabs" id="digTabs">
         <button data-dig="opener" class="active">OPEN A PACK</button>
+        <button data-dig="downloads">MY DOWNLOADS</button>
         <button data-dig="search">SEARCH ONLINE</button>
       </div>
       <div id="dig-opener" class="digpanel active">
@@ -81,6 +82,34 @@
         </ul>
       </div>
       <!-- SEARCH ONLINE (Google) -->
+      <div id="dig-downloads" class="digpanel">
+        <div class="dl-bar">
+          <input id="dlFilter" type="search" placeholder="Filter by name…" autocomplete="off" />
+          <button id="dlRefresh" class="btn ghost" title="Look again">↻ REFRESH</button>
+          <button id="dlReveal" class="btn ghost only-desktop" title="Open your Downloads folder">📁 SHOW FOLDER</button>
+        </div>
+        <div class="chips" id="dlChips">
+          <button class="chip on" data-k="all">ALL</button>
+          <button class="chip" data-k="zip">PACKS</button>
+          <button class="chip" data-k="folder">FOLDERS</button>
+          <button class="chip" data-k="audio">SAMPLES</button>
+          <button class="chip" data-k="midi">MIDI</button>
+        </div>
+        <div id="dlStatus" class="status"></div>
+        <div id="dlWebPick" class="panel hidden">
+          <h3>LET STEMSIEGE SEE YOUR DOWNLOADS</h3>
+          <p class="small">Browsers can only look inside a folder you choose. Pick your <b>Downloads</b> folder once and StemSiege will remember it.</p>
+          <button id="dlPick" class="btn">CHOOSE MY DOWNLOADS FOLDER</button>
+          <p id="dlNoSupport" class="muted small hidden">This browser can't open folders. Use Chrome or Edge, or the StemSiege desktop app.</p>
+        </div>
+        <div id="dlList" class="dl-list"></div>
+        <ul class="hint steps-list">
+          <li>Shows the sample packs (.zip), sample folders, loose samples and MIDI files in your Downloads folder, newest first.</li>
+          <li>OPEN a pack or folder to preview every sample in it, no unzipping needed.</li>
+          <li class="only-desktop">Drag any sample or MIDI file by its ⠿ handle straight onto a track.</li>
+          <li class="only-web">The web version can preview and open files. For drag-and-drop into your DAW, use the desktop app.</li>
+        </ul>
+      </div>
       <div id="dig-search" class="digpanel">
         <form id="gForm" class="search">
           <input id="gQuery" type="search" placeholder="Narrow it down (optional): 808, drill, vocal chops…" autocomplete="off" />
@@ -94,6 +123,10 @@
           <button class="chip" data-g="one shots">ONE-SHOTS</button>
           <button class="chip" data-g="fx">FX</button>
         </div>
+        <div class="gease-bar">
+          <label class="checkrow"><input type="checkbox" id="gEasyOnly" /> Easy downloads only</label>
+          <span id="gEaseCount" class="muted small"></span>
+        </div>
         <div id="gStatus" class="status"></div>
         <div id="gCards" class="gcards"></div>
         <button id="gMore" class="btn ghost gmore hidden">LOAD MORE</button>
@@ -105,6 +138,7 @@
         <ul class="hint steps-list">
           <li>Searches Google, Reddit and sample blogs for "free sample pack", "free samples" and "free midi pack" automatically.</li>
           <li>Type a word or tap a filter to narrow it down. LOAD MORE pulls the next page. Results are kept for an hour.</li>
+          <li><b class="ease-easy">EASY DOWNLOAD</b>: <span class="only-desktop">the page has a direct download, so ⬇ GRAB brings the pack straight into StemSiege.</span><span class="only-web">the link goes straight to a downloadable file.</span> <b class="ease-extra">REQUIRES EXTRA STEPS</b>: open the page to get it (an email, a follow, a sign-in or another click).</li>
           <li class="only-desktop">⬇ GRAB finds the download on a result's page (zip, Dropbox, Google Drive or Mediafire) and opens the pack right here. Packs that need an email or a follow still open in your browser.</li>
           <li>Check each pack's licence before using sounds in a release.</li>
           <li>Downloaded a pack? Open the zip in OPEN A PACK. No unzipping needed.</li>
@@ -305,6 +339,7 @@
   <script src="settings.js"></script>
   <script src="search.js"></script>
   <script src="update.js"></script>
+  <script src="downloads.js"></script>
   <script src="pack.js"></script>
   <script src="split.js"></script>
   <script src="midi.js"></script>

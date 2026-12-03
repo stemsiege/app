@@ -473,3 +473,32 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 @keyframes beat { 50% { transform: scale(1.12); } }
 #donateBtn.donate-btn { margin: 10px auto 4px; padding: 11px 18px; font-size: 13px; background: #ffc439; color: #111; }
 #donateBtn.donate-btn:hover { filter: brightness(1.05); }
+
+/* ---- v15: DIG → MY DOWNLOADS ---- */
+.dl-bar { display: flex; gap: 8px; margin: 10px 3px 6px; flex-wrap: wrap; }
+.dl-bar input { flex: 1 1 220px; min-width: 0; }
+.dl-bar .btn { padding: 6px 10px; font-size: 11px; }
+.dl-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 3px; }
+.dl-row { display: grid; grid-template-columns: 16px 24px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; background: #070a0d; box-shadow: 0 0 0 2px #10202c; }
+.dl-row[draggable="true"] { cursor: grab; }
+.dl-row:hover { box-shadow: 0 0 0 2px var(--line-hi); }
+.dl-grip { color: var(--muted); font-size: 16px; line-height: 1; }
+.dl-ico svg { width: 22px; height: 22px; display: block; }
+.k-zip .dl-ico svg { color: var(--coin); } .k-folder .dl-ico svg { color: var(--accent2); }
+.k-audio .dl-ico svg { color: var(--ok); } .k-midi .dl-ico svg { color: var(--hp); }
+.dl-row .meta { min-width: 0; }
+.dl-row .name { color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-row .sub { font-size: 11px; color: var(--muted); }
+.dl-kind { font-size: 10px; letter-spacing: 1px; color: var(--accent2); margin-right: 4px; }
+.dl-actions { display: flex; gap: 6px; }
+.dl-actions .btn { padding: 5px 10px; font-size: 11px; }
+
+/* ---- v15: EASY DOWNLOAD / REQUIRES EXTRA STEPS ---- */
+.gease { font-size: 9px; letter-spacing: 1px; padding: 2px 6px 1px; font-weight: 700; white-space: nowrap; }
+.gease.easy { color: #000; background: var(--ok); }
+.gease.extra { color: #ffb347; box-shadow: inset 0 0 0 1px #ffb347; }
+.gease.checking { color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); animation: gblink 1s steps(2) infinite; }
+@keyframes gblink { 50% { opacity: .45; } }
+.gease-bar { display: flex; align-items: center; gap: 14px; margin: 4px 3px 0; flex-wrap: wrap; }
+.gcard.hidden { display: none; }
+.ease-easy { color: var(--ok); } .ease-extra { color: #ffb347; }

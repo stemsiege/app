@@ -148,7 +148,8 @@ let state = null; // { key, seen: Map, pages: {web, reddit}, more: {web, reddit}
 function cacheKey() { return "gcache6:" + topic().toLowerCase(); }
 function saveCache() {
   if (!state || !state.seen.size) return;
-  chrome.storage.local.set({ [state.key]: { at: Date.now(), items: [...state.seen.values()], pages: state.pages } });
+  const items = [...state.seen.values()].map(({ probing, links, ...keep }) => keep);
+  chrome.storage.local.set({ [state.key]: { at: Date.now(), items, pages: state.pages } });
 }
 
 async function runSearch(force = true) {
@@ -272,14 +273,81 @@ function addResult(seen, r, src) {
   });
 }
 
+// ---------- EASY DOWNLOAD vs REQUIRES EXTRA STEPS ----------
+// Desktop app: each result's page is checked in the background with GRAB's link finder:
+// a direct download found (zip, Dropbox, Google Drive, Mediafire) = EASY DOWNLOAD (GRAB brings it in);
+// none (email, follow, checkout, sign-in, or links elsewhere) = REQUIRES EXTRA STEPS.
+// Web version: pages can't be read from a browser, so it judges by the link itself.
+const DIRECT_HOSTS = /(^|\.)(dropbox\.com|dropboxusercontent\.com|drive\.google\.com|drive\.usercontent\.google\.com|mediafire\.com)$/i;
+const EASE_TTL = 24 * 60 * 60 * 1000;
+let easeCache = {};
+chrome.storage.local.get("gease").then(({ gease }) => { easeCache = gease || {}; });
+function guessEase(it) {
+  return it.zip || DIRECT_HOSTS.test(it.host) ? "easy" : "extra";
+}
+function easeOf(it) {
+  if (it.ease) return it.ease;
+  if (!DESKTOP) return (it.ease = guessEase(it));
+  const c = easeCache[it.url];
+  if (c && Date.now() - c.at < EASE_TTL) return (it.ease = c.ease);
+  return null; // still checking
+}
+function easeTag(ease) {
+  if (ease === "easy") return '<span class="gease easy" title="' + (DESKTOP ? "A direct download is on this page: GRAB brings the pack straight into StemSiege." : "Links straight to a downloadable file.") + '">EASY DOWNLOAD</span>';
+  if (ease === "extra") return '<span class="gease extra" title="' + (DESKTOP ? "No direct download on this page: it needs an email, a follow, a checkout, a sign-in or a click through to another site." : "Open the page to find the download: it may need an email, a follow, a sign-in or another click.") + '">REQUIRES EXTRA STEPS</span>';
+  return '<span class="gease checking" title="Checking the page for a direct download…">CHECKING…</span>';
+}
+let probeQueue = [], probing = 0;
+function queueProbes(list) {
+  if (!DESKTOP) return;
+  const want = new Set(probeQueue.map((i) => i.url));
+  const busy = new Set([...want, ...(state ? [...state.seen.values()].filter((x) => x.probing).map((x) => x.url) : [])]);
+  for (const it of list) if (!easeOf(it) && !it.probing && !busy.has(it.url)) { probeQueue.push(it); busy.add(it.url); }
+  pumpProbes();
+}
+function pumpProbes() {
+  while (probing < 3 && probeQueue.length) {
+    const it = probeQueue.shift();
+    it.probing = true; probing++;
+    const done = (links) => {
+      const ease = links.length ? "easy" : "extra";
+      easeCache[it.url] = { ease, at: Date.now() };
+      chrome.storage.local.set({ gease: easeCache });
+      // apply to this result and any copy of the same page in the current search
+      const same = [it, ...(state ? [...state.seen.values()].filter((x) => x.url === it.url && x !== it) : [])];
+      same.forEach((x) => { x.ease = ease; x.links = links; });
+      updateEase(it);
+    };
+    window.__nativeCall("grabFind", it.url).then((res) => done(res?.links || [])).catch(() => done([]))
+      .finally(() => { it.probing = false; probing--; pumpProbes(); });
+  }
+}
+function updateEase(it) {
+  const card = $$("#gCards .gcard").find((c) => c.dataset.url === it.url);
+  if (!card) return;
+  $(".gease", card).outerHTML = easeTag(it.ease);
+  if ($("#gEasyOnly").checked && it.ease !== "easy") card.classList.add("hidden");
+  easeSummary();
+}
+function easeSummary() {
+  const all = [...state.seen.values()];
+  const easy = all.filter((i) => i.ease === "easy").length, pending = all.filter((i) => !i.ease).length;
+  $("#gEaseCount").textContent = pending ? `${easy} easy so far · checking ${pending}…` : `${easy} easy download${easy === 1 ? "" : "s"}`;
+}
+$("#gEasyOnly").addEventListener("change", () => state && renderCards(false));
+
 function rank(items) {
   // Pages that matched more than one search first, then newest, then Google's order.
-  return [...items].sort((a, b) => (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
+  const e = (i) => (i.ease === "easy" ? 0 : i.ease ? 2 : 1);
+  return [...items].sort((a, b) => (e(a) - e(b)) || (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
 }
 
 function renderCards(cached, added = null) {
   const box = $("#gCards");
-  const list = rank([...state.seen.values()]);
+  const all = [...state.seen.values()];
+  all.forEach(easeOf);
+  const easyOnly = $("#gEasyOnly").checked;
+  const list = rank(all).filter((i) => !easyOnly || i.ease === "easy" || (DESKTOP && !i.ease));
   const more = $("#gMore");
   const canMore = cached || state.more.web || state.more.reddit;
   more.classList.toggle("hidden", !list.length || !canMore);
@@ -292,8 +360,9 @@ function renderCards(cached, added = null) {
   const extra = added === null ? "" : added ? ` · ${added} new` : " · no new results on the next page";
   setStatus($("#gStatus"), `${list.length} free pack pages found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}`, "ok");
   box.innerHTML = list.map((i, n) => `
-    <div class="gcard${i.reddit ? " reddit" : ""}" data-n="${n}">
+    <div class="gcard${i.reddit ? " reddit" : ""}${easyOnly && DESKTOP && !i.ease ? " hidden" : ""}" data-n="${n}" data-url="${esc(i.url)}">
       <div class="gcard-top">
+        ${easeTag(i.ease)}
         <span class="gsrc">${esc(i.source)}</span>
         ${i.date ? `<span class="gdate">${esc(i.date)}</span>` : ""}${i.midi ? '<span class="gtag">MIDI</span>' : ""}${i.zip ? '<span class="gtag">ZIP</span>' : ""}
       </div>
@@ -313,6 +382,8 @@ function renderCards(cached, added = null) {
     $(".gtitle", el).onclick = open;
     if (DESKTOP) $(".ggrab", el).onclick = () => grab(it, el);
   });
+  easeSummary();
+  queueProbes(list);
 }
 
 // ---------- GRAB (desktop app) ----------
@@ -329,7 +400,7 @@ async function grab(it, card) {
   btn.disabled = true; btn.textContent = "LOOKING…";
   box.classList.remove("hidden");
   box.innerHTML = '<span class="muted small">Reading the page for a download link…</span>';
-  const res = await window.__nativeCall("grabFind", it.url);
+  const res = it.links?.length ? { links: it.links } : await window.__nativeCall("grabFind", it.url);
   btn.disabled = false; btn.textContent = "⬇ GRAB";
   if (res.error || !res.links?.length) {
     box.innerHTML = `<span class="muted small">${res.error ? esc(res.error) + ". " : "No direct download on this page (it may need an email, a follow, or a click on the site). "}</span><button class="btn ghost gopen2">OPEN THE PAGE ↗</button>`;
