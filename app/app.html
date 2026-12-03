@@ -20,6 +20,7 @@
     </div>
   </div>
   <script src="platform.js"></script>
+  <script src="themes.js"></script>
   <script src="loader.js"></script>
 
   <header class="top">
@@ -291,6 +292,15 @@
           <input id="gcx" type="text" spellcheck="false" placeholder="e.g. 0123456789abcdef0" />
         </label>
         <p class="muted small">StemSiege has its own Google engine built in. Only fill this in to use a different Programmable Search engine.</p>
+      </div>
+      <div class="panel">
+        <h3>APPEARANCE</h3>
+        <div class="mode-toggle" role="radiogroup" aria-label="Light or dark mode">
+          <label><input type="radio" name="ssMode" value="dark" checked /> <span>🌙 DARK</span></label>
+          <label><input type="radio" name="ssMode" value="light" /> <span>☀ LIGHT</span></label>
+        </div>
+        <div class="field-label">THEME <span class="muted small">· level up to unlock more</span></div>
+        <div id="themePicker" class="theme-grid"></div>
       </div>
       <div class="panel">
         <h3>YOUR DAW</h3>

@@ -1,7 +1,7 @@
 {
   "name": "stemsiege",
   "productName": "StemSiege",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "8-bit producer toolbox: open sample-pack zips without unzipping, split stems, forge drum & synth MIDI, drag it all into your DAW.",
   "main": "main.js",
   "author": {

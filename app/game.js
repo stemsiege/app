@@ -39,6 +39,7 @@
       ACH.forEach((a) => { if (a.test(S)) S.achieved[a.id] = today(); }); // no popups for old progress
     }
     S.counts = { save: 0, stem: 0, midi: 0, pack: 0, split: 0, search: 0, ...S.counts };
+    if (S.themeSeen == null) S.themeSeen = levelOf(S.xp); // themes already earned don't pop up again
     render();
     dailyCheck();
   })();
@@ -53,6 +54,7 @@
     $("#hudXpBar em").style.width = Math.min(100, ((S.xp - cur) / (next - cur)) * 100) + "%";
     $("#hudXp").title = `${S.xp} XP · ${next - S.xp} XP to LV${lvl + 1} · click for your QUEST LOG`;
     $("#hudStreak").textContent = S.streak >= 2 ? `🔥${S.streak}` : "";
+    window.ssThemeLevel?.(lvl);
   }
 
   function floatXp(n, label) {
@@ -131,14 +133,22 @@
         <div class="lvlup-title">LEVEL UP!</div>
         <div class="lvlup-lvl">YOU REACHED <b>LV${lvl}</b></div>
         <div class="lvlup-rank">${newRank ? "NEW RANK" : "RANK"}: <b>${esc(rank)}</b></div>
+        ${unlockedThemes(lvl).map((t) => `<div class="lvlup-theme"><i style="background:${t[window.ssMode?.() || "dark"].accent}"></i>NEW THEME UNLOCKED: <b>${esc(t.name)}</b> <button class="btn ghost try-theme" data-id="${t.id}" type="button">TRY IT</button></div>`).join("")}
         <p class="lvlup-next">${nextGoal(lvl)}</p>
-        <button class="btn" type="button">CONTINUE</button>
+        <button class="btn lvlup-ok" type="button">CONTINUE</button>
       </div>`;
     document.body.appendChild(m);
     const close = () => { m.classList.add("out"); setTimeout(() => m.remove(), 250); };
-    $(".btn", m).onclick = close;
+    $(".lvlup-ok", m).onclick = close;
+    m.querySelectorAll(".try-theme").forEach((b) => (b.onclick = () => { window.setSsTheme?.(b.dataset.id); b.textContent = "✓ ON"; b.disabled = true; }));
     m.addEventListener("click", (e) => { if (e.target === m) close(); });
-    $(".btn", m).focus();
+    $(".lvlup-ok", m).focus();
+  }
+  // Themes unlocked by reaching this level (everything above the level you came from)
+  function unlockedThemes(lvl) {
+    const from = S.themeSeen ?? lvl - 1;
+    S.themeSeen = lvl; save();
+    return (window.SS_THEMES || []).filter((t) => t.lvl > from && t.lvl <= lvl && t.lvl > 1);
   }
   function nextGoal(lvl) {
     const nr = RANKS.find(([l]) => l > lvl);
@@ -174,6 +184,9 @@
           <li>Split a song <b>+${XP_FOR.split}</b></li><li>Open a pack <b>+${XP_FOR.pack}</b></li><li>Save a MIDI part <b>+${XP_FOR.midi}</b></li>
           <li>Save a sample or stem <b>+${XP_FOR.save}</b></li><li>Search for packs <b>+${XP_FOR.search}</b></li><li>Come back each day <b>+${XP_FOR.daily}</b> (more on a streak)</li>
         </ul>
+        <h4>THEMES</h4>
+        <div class="quest-themes">${(window.SS_THEMES || []).map((t) => `<span class="${lvl >= t.lvl ? "got" : ""}"><i style="background:${t.dark.accent}"></i>${esc(t.name)} ${lvl >= t.lvl ? "✓" : "· LV" + t.lvl}</span>`).join("")}</div>
+        <p class="muted small" style="margin:6px 0 0">Switch themes in ⚙ → APPEARANCE.</p>
         <h4>ACHIEVEMENTS ${got} / ${ACH.length}</h4>
         <div class="quest-ach">${ACH.map((a) => `<div class="qa${S.achieved[a.id] ? " got" : ""}" title="${esc(a.desc)}"><i>${S.achieved[a.id] ? a.icon : "🔒"}</i><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join("")}</div>
       </div>`;

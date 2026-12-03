@@ -16,7 +16,7 @@
     setTimeout(() => el.remove(), 350);
     window.removeEventListener("keydown", dismiss);
   }
-  // Pixel arcane sparks rising behind the word: drawn on a tiny canvas and scaled up, so they stay chunky.
+  // Pixel embers rising behind the word: drawn on a tiny canvas and scaled up, so they stay chunky.
   function embers() {
     const cv = document.getElementById("ldEmbers");
     if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -24,7 +24,7 @@
     let W = 0, H = 0;
     const size = () => { W = cv.width = Math.ceil(innerWidth / S); H = cv.height = Math.ceil(innerHeight / S); };
     size(); addEventListener("resize", size);
-    const COLS = ["#ffffff", "#ecd9ff", "#cf9bff", "#b56cff", "#8a3fe0", "#5a1fa8", "#2e0f5c"];
+    const COLS = ["#ffffff", "#ecd9ff", "#ffa04d", "#ff7d1f", "#8a3fe0", "#5a1fa8", "#2e0f5c"];
     const ps = [];
     const spawn = () => ps.push({ x: W * (0.15 + Math.random() * 0.7), y: H * (0.62 + Math.random() * 0.3), vx: (Math.random() - 0.5) * 0.25, vy: -(0.25 + Math.random() * 0.55), life: 0, max: 70 + Math.random() * 90, big: Math.random() < 0.18 });
     for (let k = 0; k < 40; k++) { spawn(); ps[k].life = Math.random() * ps[k].max; }

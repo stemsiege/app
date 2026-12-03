@@ -14,7 +14,7 @@
 @font-face { font-family: "Plex"; src: url("../fonts/IBMPlexMono-Bold.ttf") format("truetype"); font-weight: 700; }
 @font-face { font-family: "Silk"; src: url("../fonts/Silkscreen-Regular.ttf") format("truetype"); }
 @font-face { font-family: "Jacquard 24"; src: url("../fonts/Jacquard24-Latin.woff2") format("woff2"); font-display: block; }
-:root { --bg:#000; --panel:#141613; --panel2:#1c1f1a; --line:#34382c; --text:#f2eee2; --white:#fbf7ec; --muted:#b9b5a3; --accent:#b56cff; --accent-dk:#4a1f80; --coin:#ffe03a; --hp:#ff3355; --ok:#45ff8f; }
+:root { --bg:#000; --panel:#141613; --panel2:#1c1f1a; --line:#34382c; --text:#f2eee2; --white:#fbf7ec; --muted:#b9b5a3; --accent:#ff7d1f; --accent-dk:#8a3a00; --coin:#ffe03a; --hp:#ff3355; --ok:#45ff8f; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "Plex", ui-monospace, monospace; }
 body { min-height: 100vh; }
@@ -24,14 +24,14 @@ main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand svg { width: 72px; height: 72px; display: block; }
 .wordmark { font: 400 64px/1 "Jacquard 24", serif; color: var(--white); text-shadow: 3px 3px 0 #000; }
-.wordmark b { font-weight: 400; color: var(--accent); text-shadow: 0 0 18px rgba(181,108,255,.45), 3px 3px 0 #200b38; }
+.wordmark b { font-weight: 400; color: var(--accent); text-shadow: 0 0 18px rgba(255,125,31,.45), 3px 3px 0 #3a1d08; }
 .beta { align-self: flex-start; margin-top: 12px; font: 400 16px/1 "Silk", monospace; letter-spacing: 1px; color: #fff; background: var(--hp); padding: 5px 6px 4px; box-shadow: 3px 3px 0 #000, 0 0 14px rgba(255,51,85,.45); }
 .tag { margin: 14px 0 34px; font-size: 18px; color: var(--muted); max-width: 52ch; }
 .tag strong { color: var(--white); }
 .card { background: var(--panel); box-shadow: 0 0 0 3px var(--line); padding: 26px; }
 .btn { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 20px "Plex", monospace; letter-spacing: 1px;
-  color: #14061f; background: var(--accent); padding: 18px 26px; box-shadow: 6px 6px 0 var(--accent-dk); transition: transform .08s steps(2), box-shadow .08s steps(2); }
-.btn:hover { color: #14061f; transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--accent-dk); }
+  color: #1a0a00; background: var(--accent); padding: 18px 26px; box-shadow: 6px 6px 0 var(--accent-dk); transition: transform .08s steps(2), box-shadow .08s steps(2); }
+.btn:hover { color: #1a0a00; transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--accent-dk); }
 .btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--accent-dk); }
 .btn.loading { opacity: .7; }
 .meta { margin-top: 12px; font-size: 13px; color: var(--muted); }
@@ -121,7 +121,7 @@ footer .free { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
 // Skull logo
 (function () {
   var rows = ["................","................","....hhhhhhhh....","..hh........hh..",".h...ssssss...h.",".h..ssssssss..h.","h..ssssssssss..h","h..ssssssssss..h","hh.ssddssddss.hh","hh.ssdessedss.hh","hh.ssssddssss.hh","hh..ssssssss..hh","....ssssssss....",".....s.ss.s.....","................","................"];
-  var fill = { h: "#b56cff", s: "#fbf7ec", d: "#000", e: "#ff3355" }, r = "";
+  var fill = { h: "#ff7d1f", s: "#fbf7ec", d: "#000", e: "#ff3355" }, r = "";
   rows.forEach(function (row, y) { row.split("").forEach(function (c, x) { if (c !== ".") r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill[c] + '"/>'; }); });
   document.getElementById("skull").innerHTML = r;
 })();
