@@ -225,7 +225,7 @@ function renderPackList() {
   setStatus($("#packStatus"), `${items.length} shown · click ▶ to preview, SAVE to make it draggable`);
 }
 
-const TYPE_COLORS = { kick: "#00ccff", "808": "#00aaff", snare: "#ffd23f", clap: "#ffd23f", hat: "#3dffb0", perc: "#3dffb0", bass: "#00aaff", melody: "#ff3d6e", vocal: "#ff8fb0", fx: "#b48cff", midi: "#ffffff", other: "#5f7385" };
+const TYPE_COLORS = { kick: "#ff8f3a", "808": "#ff6a2a", snare: "#ffd166", clap: "#ffd166", hat: "#6cc4b8", perc: "#6cc4b8", bass: "#ff6a2a", melody: "#e8445a", vocal: "#f28aa0", fx: "#c49bff", midi: "#fff4e2", other: "#a8998a" };
 function sampleRow(s) {
   const el = document.createElement("div");
   el.className = "item sample";
@@ -254,12 +254,12 @@ const fmtDur = (d) => (d < 10 ? d.toFixed(2) + "s" : `${Math.floor(d / 60)}:${St
 function drawMiniWave(el, s, progress = -1) {
   const cv = $(".mini-wave", el); if (!cv) return;
   const g = cv.getContext("2d"), W = cv.width, H = cv.height;
-  g.fillStyle = "#070a0d"; g.fillRect(0, 0, W, H);
-  if (!s.peaks) { g.fillStyle = "#13202b"; for (let x = 0; x < W; x += 4) g.fillRect(x, H / 2 - 1, 3, 2); return; }
+  g.fillStyle = "#120e0b"; g.fillRect(0, 0, W, H);
+  if (!s.peaks) { g.fillStyle = "#2a2017"; for (let x = 0; x < W; x += 4) g.fillRect(x, H / 2 - 1, 3, 2); return; }
   const n = s.peaks.length, bw = W / n, col = TYPE_COLORS[s.type];
   for (let i = 0; i < n; i++) {
     const h = Math.max(2, Math.round((s.peaks[i] * (H - 2)) / 2) * 2);
-    g.fillStyle = progress >= 0 && i / n < progress ? "#ffffff" : col;
+    g.fillStyle = progress >= 0 && i / n < progress ? "#fff4e2" : col;
     g.fillRect(Math.floor(i * bw), (H - h) / 2, Math.max(1, Math.ceil(bw) - 1), h);
   }
 }

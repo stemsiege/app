@@ -30,7 +30,7 @@
       sp: (near ? 0.75 : 0.5) * (0.8 + Math.random() * 0.5) * (k % 2 ? 1 : -1),
       rx: near ? 74 + Math.random() * 14 : 52 + Math.random() * 26, ry: near ? 34 + Math.random() * 8 : 22 + Math.random() * 14,
       bob: Math.random() * 6, flap: Math.random() * 10, rate: near ? 8 : 6 + Math.random() * 4,
-      col: near ? "#6f8296" : "#33424f", s: near ? 2 : 1,
+      col: near ? "#8c8076" : "#40362e", s: near ? 2 : 1,
     };
   }).sort((a, b) => a.s - b.s); // far ones drawn first
 
@@ -38,12 +38,12 @@
   const wall = document.createElement("canvas"); wall.width = W; wall.height = H;
   (() => {
     const w = wall.getContext("2d");
-    w.fillStyle = "#07090c"; w.fillRect(0, 0, W, H);
+    w.fillStyle = "#0b0807"; w.fillRect(0, 0, W, H);
     for (let row = 0; row < H / 8; row++) {
       const off = row % 2 ? 0 : 8;
       for (let x = -16 + off; x < W; x += 16) {
         const shade = 10 + Math.floor(Math.random() * 7);
-        w.fillStyle = `rgb(${shade},${shade + 3},${shade + 8})`;
+        w.fillStyle = `rgb(${shade + 8},${shade + 4},${shade})`;
         w.fillRect(x + 1, row * 8 + 1, 14, 6);
       }
     }
