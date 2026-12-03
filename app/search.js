@@ -473,3 +473,12 @@ $("#saveSettings").addEventListener("click", async () => {
   await chrome.storage.local.set({ gcx: $("#gcx").value.trim() });
   cseReady = null; searchedOnce = false;
 });
+
+// Google's search box adds "gsc-overflow-hidden" to <body> (meant for its own pop-up results,
+// which StemSiege doesn't use), and that stops the whole page scrolling. Undo it whenever it appears.
+new MutationObserver(() => {
+  if (document.body.classList.contains("gsc-overflow-hidden")) document.body.classList.remove("gsc-overflow-hidden");
+}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+// SEARCH ONLINE is DIG's first tab and opens by default: start searching straight away.
+if ($("#dig-search").classList.contains("active")) setTimeout(openSearchTab, 0);

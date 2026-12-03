@@ -533,3 +533,6 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .sp-row .sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-row .actions { display: flex; gap: 6px; }
 .sp-row .btn { padding: 5px 10px; font-size: 11px; }
+
+/* Google's search box sets this on <body> and blocks scrolling: never let it. */
+body.gsc-overflow-hidden, html.gsc-overflow-hidden { overflow: visible !important; }

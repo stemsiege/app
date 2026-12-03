@@ -49,11 +49,11 @@
     <!-- ================= DIG ================= -->
     <section id="tab-dig" class="tab active">
       <div class="subtabs" id="digTabs">
-        <button data-dig="opener" class="active">OPEN A PACK</button>
+        <button data-dig="search" class="active">SEARCH ONLINE</button>
+        <button data-dig="opener">OPEN A PACK</button>
         <button data-dig="downloads">MY DOWNLOADS</button>
-        <button data-dig="search">SEARCH ONLINE</button>
       </div>
-      <div id="dig-opener" class="digpanel active">
+      <div id="dig-opener" class="digpanel">
         <label id="packDrop" class="cartridge">
           <input id="packFile" type="file" accept=".zip,audio/*" multiple hidden />
           <span class="cart-icon" data-icon="chest"></span>
@@ -111,7 +111,7 @@
           <li class="only-web">The web version can preview and open files. For drag-and-drop into your DAW, use the desktop app.</li>
         </ul>
       </div>
-      <div id="dig-search" class="digpanel">
+      <div id="dig-search" class="digpanel active">
         <form id="gForm" class="search">
           <input id="gQuery" type="search" placeholder="Narrow it down (optional): 808, drill, vocal chops…" autocomplete="off" />
           <button type="submit" class="btn">SEARCH</button>
