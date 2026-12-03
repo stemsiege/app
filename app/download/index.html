@@ -12,6 +12,7 @@
 <style>
 @font-face { font-family: "Plex"; src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; }
 @font-face { font-family: "Plex"; src: url("../fonts/IBMPlexMono-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Silk"; src: url("../fonts/Silkscreen-Regular.ttf") format("truetype"); }
 @font-face { font-family: "Jacquard 24"; src: url("../fonts/Jacquard24-Latin.woff2") format("woff2"); font-display: block; }
 :root { --bg:#000; --panel:#141613; --panel2:#1c1f1a; --line:#34382c; --text:#f2eee2; --white:#fbf7ec; --muted:#b9b5a3; --accent:#ff7d1f; --accent-dk:#8a3a00; --coin:#ffe03a; --hp:#ff3355; --ok:#45ff8f; }
 * { box-sizing: border-box; }
@@ -24,6 +25,7 @@ main { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
 .brand svg { width: 72px; height: 72px; display: block; }
 .wordmark { font: 400 64px/1 "Jacquard 24", serif; color: var(--white); text-shadow: 3px 3px 0 #000; }
 .wordmark b { font-weight: 400; color: var(--accent); text-shadow: 0 0 18px rgba(255,125,31,.45), 3px 3px 0 #3a1d08; }
+.beta { align-self: flex-start; margin-top: 12px; font: 400 16px/1 "Silk", monospace; letter-spacing: 1px; color: #fff; background: var(--hp); padding: 5px 6px 4px; box-shadow: 3px 3px 0 #000, 0 0 14px rgba(255,51,85,.45); }
 .tag { margin: 14px 0 34px; font-size: 18px; color: var(--muted); max-width: 52ch; }
 .tag strong { color: var(--white); }
 .card { background: var(--panel); box-shadow: 0 0 0 3px var(--line); padding: 26px; }
@@ -64,8 +66,9 @@ footer .free { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
   <div class="brand">
     <svg id="skull" viewBox="0 2 16 12" shape-rendering="crispEdges" role="img" aria-label="StemSiege skull logo"></svg>
     <div class="wordmark">Stem<b>Siege</b></div>
+    <span class="beta" title="StemSiege is in beta: still being tested">BETA</span>
   </div>
-  <p class="tag"><strong>The free 8-bit producer toolbox.</strong> Find free sample packs, split any track into clean stems and forge fresh MIDI, all in one app.</p>
+  <p class="tag"><strong>The free 8-bit producer toolbox, now in beta.</strong> Find free sample packs, split any track into clean stems and forge fresh MIDI, all in one app.</p>
 
   <section class="card" id="getit">
     <div id="mobileNote" class="hidden">

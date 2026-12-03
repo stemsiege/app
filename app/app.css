@@ -696,3 +696,9 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 .daw-opt:hover, .daw-opt:focus-visible { color: #1a0a00; background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 3px 3px 0 2px var(--accent-dk); outline: none; }
 .daw-skip { margin-top: 14px; background: none; border: 0; color: var(--muted); font: 700 11px "Plex", monospace; letter-spacing: 1px; text-decoration: underline; cursor: pointer; }
 #dawHelpBtn { text-transform: uppercase; }
+
+/* BETA flag next to the logo (red pixel font) */
+.logo-beta { align-self: flex-start; margin-top: 10px; font: 400 13px/1 "Silk", monospace !important; font-style: normal !important; letter-spacing: 1px;
+  color: #fff; background: var(--hp); padding: 4px 5px 3px; box-shadow: 2px 2px 0 #000, 0 0 12px rgba(255,51,85,.45); }
+@media (max-width: 560px) { .logo-beta { font-size: 11px !important; margin-top: 6px; } }
+@media (max-width: 400px) { .logo-beta { font-size: 9px !important; padding: 3px 3px 2px; } }
