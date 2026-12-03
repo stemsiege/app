@@ -439,6 +439,8 @@ window.setPackFocus = (info) => {
 window.clearPackFocus = () => window.setPackFocus(null);
 
 async function renderRecent() {
+  // OPEN A PACK no longer lists your Downloads folder (that's MY DOWNLOADS' job).
+  if (!$("#recentBox")) return;
   const list = $("#recentList");
   if (!window.listRecentZips) { $("#recentBox").classList.add("hidden"); return; }
   let zips = [];
