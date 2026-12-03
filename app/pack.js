@@ -226,7 +226,7 @@ function renderPackList() {
   setStatus($("#packStatus"), `${items.length} shown · click ▶ to preview, SAVE to make it draggable`);
 }
 
-const TYPE_COLORS = { kick: "#ff7d1f", "808": "#ff6a2a", snare: "#ffe03a", clap: "#ffe03a", hat: "#45ff8f", perc: "#45ff8f", bass: "#ff6a2a", melody: "#ff3355", vocal: "#f28aa0", fx: "#c49bff", midi: "#fbf7ec", other: "#b9b5a3" };
+const TYPE_COLORS = { kick: "#b56cff", "808": "#e070ff", snare: "#ffe03a", clap: "#ffe03a", hat: "#45ff8f", perc: "#45ff8f", bass: "#e070ff", melody: "#ff3355", vocal: "#f28aa0", fx: "#c49bff", midi: "#fbf7ec", other: "#b9b5a3" };
 function sampleRow(s) {
   const el = document.createElement("div");
   el.className = "item sample";

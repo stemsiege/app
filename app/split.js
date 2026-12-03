@@ -1,7 +1,7 @@
 // SPLIT — stem splitter UI
 const STEMS = [
   { id: "vocals", label: "VOCALS", icon: "mic", color: "#ff3355" },
-  { id: "drums", label: "DRUMS", icon: "drum", color: "#ff7d1f" },
+  { id: "drums", label: "DRUMS", icon: "drum", color: "#b56cff" },
   { id: "bass", label: "BASS", icon: "wave", color: "#45ff8f" },
   { id: "other", label: "SYNTHS", icon: "keys", color: "#ffe03a" },
 ];

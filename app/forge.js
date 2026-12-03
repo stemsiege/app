@@ -1,6 +1,6 @@
 // FORGE — drum + synth MIDI generator with preview and drag-out
 const KEY_PC = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
-const PART_COLORS = { chords: "#ff7d1f", bass: "#45ff8f", arp: "#ffe03a", melody: "#ff3355" };
+const PART_COLORS = { chords: "#b56cff", bass: "#45ff8f", arp: "#ffe03a", melody: "#ff3355" };
 
 let drumPat = null;
 let synth = { prog: [], parts: {}, muted: new Set() };

@@ -6,18 +6,18 @@
 @font-face { font-family: "Jacquard 24"; src: url("fonts/Jacquard24-Latin.woff2") format("woff2"); font-display: block; }
 
 :root {
-  /* WITCHFIRE — torchlight in a cold crypt: ember and flame on true black */
+  /* ARCANE — violet spellfire and witchfire green on true black */
   --bg: #000000;          /* crypt */
   --panel: #141613;       /* stone */
   --panel2: #1c1f1a;
   --line: #34382c;
-  --line-hi: #ff7d1f;
+  --line-hi: #b56cff;
   --text: #f2eee2;        /* bone (body) */
   --white: #fbf7ec;       /* bone (headings) */
   --muted: #b9b5a3;       /* ash: 7.1:1 on crypt */
-  --accent: #ff7d1f;      /* ember: actions */
-  --accent2: #ffa04d;     /* lighter ember: links, hover */
-  --accent-dk: #8a3a00;
+  --accent: #b56cff;      /* arcane violet: actions */
+  --accent2: #cf9bff;     /* lighter violet: links, hover */
+  --accent-dk: #4a1f80;
   --coin: #ffe03a;        /* flame: rewards, highlights */
   --hp: #ff3355;          /* blood: danger, record */
   --ok: #45ff8f;          /* verdigris: info, success */
@@ -47,7 +47,7 @@ header.top { position: sticky; top: 0; z-index: 10; background: var(--bg); paddi
 .logo-row { display: flex; align-items: center; justify-content: space-between; }
 .logo { display: flex; align-items: center; gap: 8px; }
 .logo-text { font: 18px "Silk"; color: var(--white); letter-spacing: 1px; text-shadow: 2px 2px 0 var(--accent-dk); }
-.logo-text b { color: var(--accent); font-weight: normal; margin-left: 4px; text-shadow: 2px 2px 0 #3a1d08; }
+.logo-text b { color: var(--accent); font-weight: normal; margin-left: 4px; text-shadow: 2px 2px 0 #200b38; }
 .logo-icon svg { width: 24px; height: 24px; }
 .top-btns { display: flex; gap: 6px; }
 .icon-btn { background: none; border: 0; color: var(--muted); font-size: 16px; padding: 4px 6px; }
@@ -526,7 +526,7 @@ body.gsc-overflow-hidden, html.gsc-overflow-hidden { overflow: visible !importan
 /* ---- v18: Torchlight logo — skull in headphones + pixel-blackletter wordmark ---- */
 .wordmark, .wordmark * { font-family: "Jacquard 24", "Silk", monospace !important; font-weight: 400 !important; letter-spacing: 1px; text-transform: none; }
 .logo-text.wordmark { font-size: 56px; line-height: 1; color: var(--white); text-shadow: 2px 2px 0 #000; }
-.logo-text.wordmark b { color: var(--accent); margin-left: 0; text-shadow: 2px 2px 0 #3a1d08; }
+.logo-text.wordmark b { color: var(--accent); margin-left: 0; text-shadow: 2px 2px 0 #200b38; }
 .logo-icon svg { width: 58px; height: 58px; color: var(--accent); display: block; }
 
 /* Living logo: eyes follow the cursor, the skull shakes when you get close, a knight warns you */
@@ -658,18 +658,18 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 /* ---------- Loading screen ---------- */
 #ldEmbers { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .ld-glow { position: absolute; left: 50%; top: 50%; width: min(120vw, 1100px); height: min(70vh, 560px); transform: translate(-50%, -38%); pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(255,125,31,.32) 0%, rgba(255,90,31,.14) 35%, rgba(0,0,0,0) 70%); animation: ldGlow 1.6s steps(4) infinite alternate; }
+  background: radial-gradient(ellipse at center, rgba(181,108,255,.32) 0%, rgba(120,60,220,.14) 35%, rgba(0,0,0,0) 70%); animation: ldGlow 1.6s steps(4) infinite alternate; }
 @keyframes ldGlow { from { opacity: .75; } to { opacity: 1; } }
 .ld-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; }
 .ld-word { display: flex; align-items: flex-end; font-size: clamp(72px, 17vw, 168px) !important; line-height: .9; color: var(--white); letter-spacing: 2px; white-space: nowrap; }
 .ld-word span { display: inline-block; text-shadow: 4px 4px 0 #000; animation: ldHop 1.4s steps(1) infinite, ldEmber 1.4s steps(1) infinite; animation-delay: calc(var(--i) * .1s); }
 .ld-word .ld-dot { color: var(--accent); }
 @keyframes ldHop { 0% { transform: translateY(0); } 10% { transform: translateY(-10px); } 20% { transform: translateY(-4px); } 30% { transform: translateY(0); } }
-@keyframes ldEmber { 0%, 30% { color: var(--white); text-shadow: 4px 4px 0 #000; } 10% { color: var(--accent); text-shadow: 0 0 22px rgba(255,125,31,.7), 4px 4px 0 #3a1d08; } 20% { color: var(--coin); text-shadow: 0 0 18px rgba(255,224,58,.6), 4px 4px 0 #3a1d08; } }
+@keyframes ldEmber { 0%, 30% { color: var(--white); text-shadow: 4px 4px 0 #000; } 10% { color: var(--accent); text-shadow: 0 0 22px rgba(181,108,255,.7), 4px 4px 0 #200b38; } 20% { color: var(--coin); text-shadow: 0 0 18px rgba(255,224,58,.6), 4px 4px 0 #200b38; } }
 .ld-bar { width: min(80vw, 520px); height: 14px; background: #0f110e; box-shadow: 0 0 0 3px var(--line); }
 .ld-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 12px, transparent 12px 16px); }
 .ld-skip { font-size: 11px; letter-spacing: 2px; color: #4a4c45; }
-#loader.ready .ld-word span { animation: none; color: var(--coin); text-shadow: 0 0 22px rgba(255,224,58,.6), 4px 4px 0 #3a1d08; }
+#loader.ready .ld-word span { animation: none; color: var(--coin); text-shadow: 0 0 22px rgba(255,224,58,.6), 4px 4px 0 #200b38; }
 @media (prefers-reduced-motion: reduce) { .ld-word span { animation: none; } }
 /* bigger logo */
 .logo-text.wordmark { font-size: 72px !important; }
@@ -693,7 +693,7 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 .daw-box p { margin: 0 0 14px; line-height: 1.5; }
 .daw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .daw-opt { font: 700 13px "Plex", monospace; letter-spacing: .5px; color: var(--text); background: var(--panel2); border: 0; padding: 12px 10px; cursor: pointer; box-shadow: 0 0 0 2px var(--line); text-align: left; }
-.daw-opt:hover, .daw-opt:focus-visible { color: #1a0a00; background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 3px 3px 0 2px var(--accent-dk); outline: none; }
+.daw-opt:hover, .daw-opt:focus-visible { color: #14061f; background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 3px 3px 0 2px var(--accent-dk); outline: none; }
 .daw-skip { margin-top: 14px; background: none; border: 0; color: var(--muted); font: 700 11px "Plex", monospace; letter-spacing: 1px; text-decoration: underline; cursor: pointer; }
 #dawHelpBtn { text-transform: uppercase; }
 
