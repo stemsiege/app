@@ -238,17 +238,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
 /* ---------- loading screen ---------- */
 #loader { position: fixed; inset: 0; z-index: 300; background: #000; display: grid; place-items: center; cursor: pointer; transition: opacity .3s steps(3); }
 #loader.out { opacity: 0; pointer-events: none; }
-.ld-inner { width: min(92vw, 440px); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 #ldGif { width: 100%; height: auto; image-rendering: pixelated;
   box-shadow: 0 -3px 0 0 var(--line), 0 3px 0 0 var(--line), -3px 0 0 0 var(--line), 3px 0 0 0 var(--line); }
-.ld-logo { display: flex; align-items: center; gap: 8px; font: 24px "Silk"; color: var(--white); text-shadow: 3px 3px 0 var(--accent-dk); letter-spacing: 1px; }
-.ld-logo b { color: var(--accent); font-weight: normal; text-shadow: 3px 3px 0 #3a1d08; }
-.ld-logo svg { width: 28px; height: 28px; color: var(--accent); }
-.ld-party { font: 13px "Pix"; color: var(--coin); animation: blink 1s steps(2) infinite; }
-#loader .pbar { width: 100%; }
-.ld-msg { font: 13px "Pix"; color: var(--muted); min-height: 1.2em; }
-.ld-msg.ready { color: var(--ok); }
-.ld-skip { font: 12px "Pix"; color: #41433d; }
 
 
 /* ---------- v0.5 readability ---------- */
@@ -343,8 +334,6 @@ nav.modes button { font-size: 14px; letter-spacing: 1px; }
 body { font-size: 13.5px; line-height: 1.55; }
 .logo-text { font-size: 18px; font-weight: 700; letter-spacing: 1px; text-shadow: none; }
 .logo-text b { font-weight: 700; text-shadow: none; }
-.ld-logo { font-size: 24px; font-weight: 700; text-shadow: none; }
-.ld-logo b { font-weight: 700; text-shadow: none; }
 nav.modes button { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
 .subtabs button, #digTabs button { font-size: 12px; font-weight: 700; letter-spacing: 1px; }
 .btn, .chip { font-size: 12px; font-weight: 700; letter-spacing: .5px; }
@@ -355,7 +344,7 @@ nav.modes button { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
 .badge, .type-tag, .src, .new, .tag, .warn-dot { font-size: 10.5px; font-weight: 700; letter-spacing: .3px; }
 .hud { font-size: 11px; font-weight: 700; letter-spacing: .5px; }
 .filters label, .forge-bar label, .sliders label, .mini, .field { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
-.status, .ld-msg, .ld-skip { font-size: 12px; }
+.status { font-size: 12px; }
 .empty { font-size: 13px; line-height: 1.7; }
 .prog-line { font-size: 14px; font-weight: 700; }
 .toast b { font-size: 12px; font-weight: 700; letter-spacing: .5px; }
@@ -533,23 +522,12 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 body.gsc-overflow-hidden, html.gsc-overflow-hidden { overflow: visible !important; }
 
 /* ---- v17: LOADING... screen with bats + torches ---- */
-.ld-stage { position: relative; width: 440px; max-width: 92vw; aspect-ratio: 220 / 120; }
-#ldScene { width: 100%; height: 100%; display: block; image-rendering: pixelated; box-shadow: 0 0 0 3px #34382c; }
-.ld-word { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 30px "Silk", monospace; font-weight: 700; color: #ffffff; letter-spacing: 3px; text-shadow: 3px 3px 0 #000, 0 0 12px rgba(255,150,60,.35); white-space: nowrap; }
-.ld-word.ready { color: var(--ok); }
-.ld-dots i { font-style: normal; animation: lddot 1.2s steps(1) infinite; opacity: 0; }
-.ld-dots i:nth-child(2) { animation-delay: .3s; } .ld-dots i:nth-child(3) { animation-delay: .6s; }
 @keyframes lddot { 0%, 100% { opacity: 0; } 25%, 85% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ld-dots i { animation: none; opacity: 1; } }
-
 /* ---- v18: Torchlight logo — skull in headphones + pixel-blackletter wordmark ---- */
 .wordmark, .wordmark * { font-family: "Jacquard 24", "Silk", monospace !important; font-weight: 400 !important; letter-spacing: 1px; text-transform: none; }
 .logo-text.wordmark { font-size: 56px; line-height: 1; color: var(--white); text-shadow: 2px 2px 0 #000; }
 .logo-text.wordmark b { color: var(--accent); margin-left: 0; text-shadow: 2px 2px 0 #3a1d08; }
 .logo-icon svg { width: 58px; height: 58px; color: var(--accent); display: block; }
-.ld-logo .wordmark { font-size: 40px; line-height: 1; color: var(--white); text-shadow: 3px 3px 0 #000; }
-.ld-logo .wordmark b { color: var(--accent); text-shadow: 3px 3px 0 #3a1d08; }
-.ld-logo svg { width: 40px; height: 40px; color: var(--accent); }
 
 /* Living logo: eyes follow the cursor, the skull shakes when you get close, a knight warns you */
 .logo { position: relative; gap: 10px; }
@@ -676,3 +654,33 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 .qa b { font-size: 11px; letter-spacing: 1px; color: var(--white); }
 .qa span { font-size: 11px; color: var(--muted); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .lvlup-box, .lvlup-coins i, .xp-float, .hud-xp.xp-flash i { animation: none; } }
+
+/* ---------- Loading screen ---------- */
+#ldEmbers { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.ld-glow { position: absolute; left: 50%; top: 50%; width: min(120vw, 1100px); height: min(70vh, 560px); transform: translate(-50%, -38%); pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255,125,31,.32) 0%, rgba(255,90,31,.14) 35%, rgba(0,0,0,0) 70%); animation: ldGlow 1.6s steps(4) infinite alternate; }
+@keyframes ldGlow { from { opacity: .75; } to { opacity: 1; } }
+.ld-inner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.ld-word { display: flex; align-items: flex-end; font-size: clamp(72px, 17vw, 168px) !important; line-height: .9; color: var(--white); letter-spacing: 2px; white-space: nowrap; }
+.ld-word span { display: inline-block; text-shadow: 4px 4px 0 #000; animation: ldHop 1.4s steps(1) infinite, ldEmber 1.4s steps(1) infinite; animation-delay: calc(var(--i) * .1s); }
+.ld-word .ld-dot { color: var(--accent); }
+@keyframes ldHop { 0% { transform: translateY(0); } 10% { transform: translateY(-10px); } 20% { transform: translateY(-4px); } 30% { transform: translateY(0); } }
+@keyframes ldEmber { 0%, 30% { color: var(--white); text-shadow: 4px 4px 0 #000; } 10% { color: var(--accent); text-shadow: 0 0 22px rgba(255,125,31,.7), 4px 4px 0 #3a1d08; } 20% { color: var(--coin); text-shadow: 0 0 18px rgba(255,224,58,.6), 4px 4px 0 #3a1d08; } }
+.ld-bar { width: min(80vw, 520px); height: 14px; background: #0f110e; box-shadow: 0 0 0 3px var(--line); }
+.ld-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 12px, transparent 12px 16px); }
+.ld-skip { font-size: 11px; letter-spacing: 2px; color: #4a4c45; }
+#loader.ready .ld-word span { animation: none; color: var(--coin); text-shadow: 0 0 22px rgba(255,224,58,.6), 4px 4px 0 #3a1d08; }
+@media (prefers-reduced-motion: reduce) { .ld-word span { animation: none; } }
+/* bigger logo */
+.logo-text.wordmark { font-size: 72px !important; }
+.logo-icon, .logo-icon svg { width: 74px !important; height: 74px !important; }
+.ss-knight { left: 68px !important; top: 52px !important; }
+@media (max-width: 560px) {
+  .logo-text.wordmark { font-size: 52px !important; }
+  .logo-icon, .logo-icon svg { width: 54px !important; height: 54px !important; }
+  .ss-knight { left: 50px !important; top: 38px !important; }
+}
+@media (max-width: 400px) {
+  .logo-text.wordmark { font-size: 42px !important; }
+  .logo-icon, .logo-icon svg { width: 44px !important; height: 44px !important; }
+}
