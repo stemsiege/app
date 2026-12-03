@@ -5,7 +5,8 @@
   const DONE_KEY = "tourDone1";
 
   // Each step: target (selector or null for a centred card), tab/dig sub-tab to show first, title, text.
-  const STEPS = [
+  let STEPS = [];
+  const makeSteps = () => { const D = window.dawName?.() || "your DAW", DROP = window.dawInfo?.().drop || "onto a track"; STEPS = [
     { title: "WELCOME TO STEMSIEGE", text: "Your free producer toolbox: find free sample packs, split any song into stems and make MIDI. This quick tour shows you around. It takes about a minute." },
     { target: 'nav.modes [data-tab="dig"]', tab: "dig", title: "DIG: FIND FREE SOUNDS", text: "DIG is where you find free sample packs and MIDI, and open the ones you've downloaded." },
     { target: "#gForm", tab: "dig", dig: "search", title: "SEARCH ONLINE",
@@ -16,13 +17,13 @@
     { target: '#digTabs [data-dig="downloads"]', tab: "dig", dig: "downloads", title: "MY DOWNLOADS", text: "Your downloaded packs and samples in one place, newest first. After you download a pack from SEARCH ONLINE, it shows up here." },
     { target: 'nav.modes [data-tab="split"]', tab: "split", title: "SPLIT: STEMS FROM ANY SONG",
       text: "Drop in a song and StemSiege splits it into <b>vocals</b>, <b>drums</b>, <b>bass</b> and <b>synths</b>. Preview each one, then save it as a WAV. It all happens on your computer: nothing is uploaded." },
-    { target: 'nav.modes [data-tab="forge"]', tab: "forge", title: "FORGE: MAKE MIDI", text: "Pick a BPM, key and style, and FORGE writes drum and synth MIDI for you. Save a part " + (WEB ? "and add it to your DAW." : "and drag it straight onto a track.") },
-    { target: 'nav.modes [data-tab="stash"]', tab: "stash", title: "STASH: EVERYTHING YOU SAVE", text: WEB ? "Every sample, stem and MIDI file you save lands here, so it's easy to find again. The files are also in your Downloads folder." : "Every sample, stem and MIDI file you save lands here. Grab anything by its ⠿ handle and drop it into your DAW." },
-    { target: '.top-btns [data-tab="settings"]', title: "SETTINGS", text: "Sound effects, the loading screen" + (WEB ? "" : ", where your packs are kept and CHECK FOR UPDATES") + ". You can replay this tour from here too." },
+    { target: 'nav.modes [data-tab="forge"]', tab: "forge", title: "FORGE: MAKE MIDI", text: "Pick a BPM, key and style, and FORGE writes drum and synth MIDI for you. Save a part " + (WEB ? "and add it to " + D + "." : "and drag it straight " + DROP + " in " + D + ".") },
+    { target: 'nav.modes [data-tab="stash"]', tab: "stash", title: "STASH: EVERYTHING YOU SAVE", text: WEB ? "Every sample, stem and MIDI file you save lands here, so it's easy to find again. The files are also in your Downloads folder: ⚙ shows how to use them in " + D + "." : "Every sample, stem and MIDI file you save lands here. Grab anything by its ⠿ handle and drop it " + DROP + " in " + D + "." },
+    { target: '.top-btns [data-tab="settings"]', title: "SETTINGS", text: "Change your DAW (" + D + "), sound effects, the loading screen" + (WEB ? "" : ", where your packs are kept and CHECK FOR UPDATES") + ". You can replay this tour from here too." },
     WEB
       ? { title: "YOU'RE READY", text: "Want the most out of StemSiege? The <b>desktop app</b> checks every search result for an EASY DOWNLOAD, brings packs straight in with GRAB and lets you drag sounds into your DAW.", link: { href: "download/", label: "GET THE DESKTOP APP" } }
       : { title: "YOU'RE READY", text: "Start in DIG and find your first free pack. Have fun!" },
-  ];
+  ]; };
 
   let i = 0, ov, card, ring, active = false, startTab = "dig";
 
@@ -104,6 +105,7 @@
   function start() {
     if (active) return;
     if (!ov) build();
+    makeSteps();
     startTab = document.querySelector("nav.modes button.active")?.dataset.tab || "dig";
     active = true;
     ov.classList.add("on");
@@ -124,8 +126,9 @@
   document.getElementById("replayTour")?.addEventListener("click", start);
 
   // First run: wait until the loading screen has gone, then start.
-  chrome.storage.local.get(DONE_KEY).then((st) => {
+  chrome.storage.local.get(DONE_KEY).then(async (st) => {
     if (st[DONE_KEY]) return;
+    await window.dawChosen; // ask which DAW first, then show the tour
     const wait = () => (document.getElementById("loader") ? setTimeout(wait, 200) : setTimeout(start, 400));
     wait();
   });

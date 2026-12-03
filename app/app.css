@@ -684,3 +684,15 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
   .logo-text.wordmark { font-size: 42px !important; }
   .logo-icon, .logo-icon svg { width: 44px !important; height: 44px !important; }
 }
+
+/* ---------- Which DAW? (first run) ---------- */
+.daw-pick { position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 16px; animation: fadeIn .2s steps(3); }
+.daw-pick.out { opacity: 0; transition: opacity .2s steps(3); }
+.daw-box { background: var(--panel); width: min(480px, 100%); padding: 20px; box-shadow: 0 0 0 3px var(--accent), 6px 6px 0 3px #000; }
+.daw-box h3 { margin: 0 0 6px; color: var(--accent); letter-spacing: 2px; font-size: 16px; }
+.daw-box p { margin: 0 0 14px; line-height: 1.5; }
+.daw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.daw-opt { font: 700 13px "Plex", monospace; letter-spacing: .5px; color: var(--text); background: var(--panel2); border: 0; padding: 12px 10px; cursor: pointer; box-shadow: 0 0 0 2px var(--line); text-align: left; }
+.daw-opt:hover, .daw-opt:focus-visible { color: #1a0a00; background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 3px 3px 0 2px var(--accent-dk); outline: none; }
+.daw-skip { margin-top: 14px; background: none; border: 0; color: var(--muted); font: 700 11px "Plex", monospace; letter-spacing: 1px; text-decoration: underline; cursor: pointer; }
+#dawHelpBtn { text-transform: uppercase; }

@@ -110,4 +110,4 @@ $("#copySources").addEventListener("click", async () => {
   setTimeout(() => (btn.textContent = "COPY SOURCES"), 1800);
 });
 
-$("#abletonHelp")?.addEventListener("click", (e) => { e.preventDefault(); showAbletonTip(true); });
+$("#abletonHelp")?.addEventListener("click", (e) => { e.preventDefault(); window.showDawTip?.(true); });

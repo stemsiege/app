@@ -141,8 +141,8 @@ function makeDraggable(el, downloadId) {
     el.classList.add("saved");
     if (/DRAG/.test(el.textContent)) el.innerHTML = "✓ SAVED";
     else el.innerHTML = el.innerHTML.replace('<span class="grip">⠿</span>', "✓ ");
-    el.title = "Saved to your Downloads folder. In Ableton, find it under Places → Downloads.";
-    el.onclick = () => showAbletonTip(true);
+    el.title = `Saved to your Downloads folder. Click to see how to use it in ${window.dawName?.() || "your DAW"}.`;
+    el.onclick = () => window.showDawTip?.(true);
     return;
   }
   el.draggable = true;
@@ -155,31 +155,12 @@ function makeDraggable(el, downloadId) {
     chrome.downloads.drag(downloadId);
   };
 }
-// One-time tip (web version): add Downloads to Ableton's Places so saved files show up in Live's browser.
+// One-time tip (web version): how to get files from Downloads into the user's DAW (see daw.js).
 async function showAbletonTip(force = false) {
   if (!WEB_MODE) return;
   if (!force && (await chrome.storage.local.get("abletonTip")).abletonTip) return;
   chrome.storage.local.set({ abletonTip: 1 });
-  $("#abletonTip")?.remove();
-  const d = document.createElement("div");
-  d.id = "abletonTip";
-  d.className = "tipmodal";
-  d.innerHTML = `
-    <div class="tipbox panel">
-      <h3>GET YOUR FILES INTO ABLETON</h3>
-      <p>The web version saves everything to your <b>Downloads</b> folder (browsers can't drag files straight into a DAW). Set this up once:</p>
-      <ol>
-        <li>In Ableton's browser (left sidebar), scroll to <b>Places</b>.</li>
-        <li>Click <b>Add Folder…</b> and choose your <b>Downloads</b> folder.</li>
-        <li>Everything you save in StemSiege now appears there. Drag it onto a track.</li>
-      </ol>
-      <p class="muted small">Using another DAW? Most have a file browser where you can pin your Downloads folder the same way.</p>
-      <button class="btn" id="tipOk">GOT IT</button>
-    </div>`;
-  document.body.appendChild(d);
-  const close = () => d.remove();
-  $("#tipOk", d).onclick = close;
-  d.addEventListener("click", (e) => { if (e.target === d) close(); });
+  window.showDawTip?.(true);
 }
 
 function dragChip(entry) {

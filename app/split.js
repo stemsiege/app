@@ -278,7 +278,7 @@ $("#bounceAllStems").addEventListener("click", async () => {
   for (const s of STEMS) await bounceStem(s.id, true);
   btn.disabled = false;
   sfx("get");
-  toast("4 STEMS BOUNCED!", `Saved to <code>${window.STEMSIEGE_MODE === "web" ? "your Downloads folder" : "Music/StemSiege/Stems"}</code>. ${window.STEMSIEGE_MODE === "web" ? "In Ableton, find them under Places → Downloads." : "Drag each one from its row or from STASH."}`);
+  toast("4 STEMS BOUNCED!", `Saved to <code>${window.STEMSIEGE_MODE === "web" ? "your Downloads folder" : "Music/StemSiege/Stems"}</code>. ${window.STEMSIEGE_MODE === "web" ? `Click ✓ SAVED on any stem to see how to use them in ${window.dawName?.() || "your DAW"}.` : "Drag each one from its row or from STASH."}`);
 });
 
 if (window.STEMSIEGE_PLUGIN) {

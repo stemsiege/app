@@ -69,7 +69,7 @@
         <ul id="packHint" class="hint steps-list">
           <li>Downloaded a free pack? Open the .zip here. No need to unzip it.</li>
           <li>Every sample gets a preview, a type tag (kick, snare, 808, loop…) and BPM/key when the filename has them.</li>
-          <li class="only-desktop">SAVE a sample, then drag it straight onto a track.</li><li class="only-web">SAVE a sample: it goes to your Downloads folder. In Ableton, add Downloads under Places to drag it onto a track.</li>
+          <li class="only-desktop">SAVE a sample, then drag it straight <span data-daw="drop">onto a track</span>.</li><li class="only-web">SAVE a sample: it goes to your Downloads folder. <a href="#" class="dawHelp">How to use it in <span data-daw="name">your DAW</span></a>.</li>
           <li>Only audio and MIDI are pulled out. Programs or scripts hidden in a pack are never extracted.</li>
           <li>RAR/7z aren't supported: unzip those first and choose the folder.</li>
         </ul>
@@ -262,7 +262,7 @@
         <button class="chip only-desktop" data-kind="pack">PACKS</button>
       </div>
       <div id="stashPacks" class="stash-packs only-desktop"></div>
-      <p class="hint only-desktop">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p><p class="hint only-web">Everything here is saved in your Downloads folder. <a href="#" id="abletonHelp">How to use these in Ableton</a></p>
+      <p class="hint only-desktop">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p><p class="hint only-web">Everything here is saved in your Downloads folder. <a href="#" id="abletonHelp">How to use these in <span data-daw="name">your DAW</span></a></p>
       <div id="libList" class="list"></div>
     </section>
 
@@ -293,17 +293,24 @@
         <p class="muted small">StemSiege has its own Google engine built in. Only fill this in to use a different Programmable Search engine.</p>
       </div>
       <div class="panel">
+        <h3>YOUR DAW</h3>
+        <label class="field">StemSiege tailors its tips to the DAW you use
+          <select id="dawSelect"></select>
+        </label>
+        <div class="ctrl-row"><button id="dawHelpBtn" class="btn ghost" type="button">HOW TO USE STEMSIEGE WITH <span data-daw="name">YOUR DAW</span></button></div>
+      </div>
+      <div class="panel">
         <h3>GAME OPTIONS</h3>
                 <label class="checkrow"><input type="checkbox" id="sfxOn" /> 8-bit sound effects</label>
         <label class="checkrow"><input type="checkbox" id="showLoader" checked /> Show loading screen on open</label>
         <div class="ctrl-row"><button id="replayTour" class="btn ghost" type="button">REPLAY TUTORIAL</button></div>
-        <p class="muted small desktop-only">Everything you save goes into <code>Music/StemSiege/</code> (Packs, Stems, MIDI). Tip: in Ableton, drag that folder into the browser's Places so it's always one click away.</p>
+        <p class="muted small desktop-only">Everything you save goes into <code>Music/StemSiege/</code> (Packs, Stems, MIDI). <a href="#" class="dawHelp">Keep it one click away in <span data-daw="name">your DAW</span></a>.</p>
         <p class="muted small web-only">In the web version, saved files go to your browser's Downloads folder. For drag-and-drop straight into your DAW and a tidy Music/StemSiege folder, install the desktop app.</p>
       </div>
       <div class="panel only-desktop">
         <h3>PACKS</h3>
         <label class="checkrow"><input type="checkbox" id="movePacks" checked /> Move packs I download from SEARCH ONLINE into Music/StemSiege/Packs</label>
-        <p class="muted small">Downloads gets cluttered and tidied up. Packs are safer in their own folder: add Music/StemSiege to Ableton's Places once and every pack shows up there. GRAB always saves there.</p>
+        <p class="muted small">Downloads gets cluttered and tidied up. Packs are safer in their own folder: add Music/StemSiege to <span data-daw="name">your DAW</span>'s browser once and every pack shows up there. GRAB always saves there.</p>
         <button id="openPacksFolder" class="btn ghost">📁 OPEN THE PACKS FOLDER</button>
       </div>
       <div class="panel only-desktop" id="updPanel">
@@ -330,6 +337,7 @@
   <script src="logo.js"></script>
   <script src="tabicons.js"></script>
   <script src="game.js"></script>
+  <script src="daw.js"></script>
   <script src="settings.js"></script>
   <script src="packs.js"></script>
   <script src="search.js"></script>
