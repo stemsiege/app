@@ -412,12 +412,9 @@ async function startWatch(it) {
     if (!fresh) return;
     stopWatch();
     sfx("get");
-    window.setPackFocus(fresh);
-    const f = await window.fetchLocal(fresh);
-    $('#digTabs [data-dig="opener"]').click();
-    openPackFiles([f], fresh.name);
-    $("#packInfo")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    toast("NEW PACK!", `${fresh.name} landed in Downloads, so it's open in OPEN A PACK.`);
+    const f = await window.packArrived(fresh, { ...it, fromDownloads: true });
+    const moved = f && f.path !== fresh.path;
+    toast("NEW PACK!", `${fresh.name} is open in OPEN A PACK${moved ? " and moved to Music/StemSiege/Packs" : ""}. It's in STASH → PACKS too.`);
   }, 2500);
 }
 $("#gWatchStop").addEventListener("click", () => stopWatch());
@@ -462,11 +459,7 @@ async function grabLink(link, it, box) {
   box.innerHTML = `<span class="small" style="color:var(--accent2)">✓ Saved to Music/StemSiege/Packs · opening it in OPEN A PACK…</span>`;
   sfx("get");
   stopWatch();
-  window.setPackFocus(res.file);
-  const f = await window.fetchLocal(res.file);
-  $('#digTabs [data-dig="opener"]').click();
-  openPackFiles([f], res.file.name);
-  $("#packInfo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  await window.packArrived(res.file, it); // already saved in Music/StemSiege/Packs
 }
 
 let searchedOnce = false;

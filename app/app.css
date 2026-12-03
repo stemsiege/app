@@ -513,3 +513,23 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .gwatch-text { flex: 1; }
 .gwatch .btn { padding: 4px 9px; font-size: 10px; }
 .gwatch-dot { width: 8px; height: 8px; background: var(--accent2); animation: gblink 1s steps(2) infinite; }
+
+/* ---- v16: latest pack, STASH → PACKS ---- */
+.linkish { background: none; border: 0; padding: 4px 0; color: var(--accent2); font: inherit; font-size: 11px; letter-spacing: 1px; cursor: pointer; text-decoration: underline; }
+.recent-more { align-self: flex-start; margin-top: 2px; }
+.dl-latest-head { font-family: "Pix", monospace; font-size: 12px; color: var(--accent); letter-spacing: 1px; margin: 2px 0 2px; }
+.dl-where { font-size: 10px; letter-spacing: 1px; color: var(--coin); }
+.dl-row.dl-latest { box-shadow: 0 0 0 2px var(--accent); background: #06121a; }
+.dl-more { align-self: flex-start; padding: 6px 12px; font-size: 11px; }
+#dlChips.hidden { display: none; }
+.stash-packs { display: flex; flex-direction: column; gap: 6px; margin: 6px 3px 12px; }
+.stash-packs.hidden, #libList.hidden { display: none; }
+.sp-head { font-family: "Pix", monospace; font-size: 12px; color: var(--coin); letter-spacing: 1px; display: flex; gap: 10px; align-items: center; }
+.sp-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; background: #0d0b05; box-shadow: 0 0 0 2px #3a2f0c; }
+.sp-row:hover { box-shadow: 0 0 0 2px var(--coin); }
+.sp-ico svg { width: 22px; height: 22px; display: block; color: var(--coin); }
+.sp-row .meta { min-width: 0; }
+.sp-row .name { color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-row .sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-row .actions { display: flex; gap: 6px; }
+.sp-row .btn { padding: 5px 10px; font-size: 11px; }

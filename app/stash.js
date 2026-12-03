@@ -1,10 +1,45 @@
 // STASH — everything you've looted, split or forged, ready to drag into a DAW
 const KIND_ICON = { loot: "crate", stem: "wave", midi: "keys" };
 
+// Recent packs (desktop): a strip of the latest 3 in ALL, every one in PACKS.
+async function renderStashPacks(kind, f) {
+  const box = $("#stashPacks");
+  if (!box || window.STEMSIEGE_MODE !== "desktop" || !window.getRecentPacks) return;
+  const show = kind === "" || kind === "pack";
+  box.classList.toggle("hidden", !show);
+  if (!show) return;
+  const packs = (await window.getRecentPacks()).filter((p) => !f || `${p.name} ${p.source}`.toLowerCase().includes(f));
+  const list = kind === "pack" ? packs : packs.slice(0, 3);
+  if (!list.length) {
+    box.innerHTML = kind === "pack" ? '<div class="empty">NO PACKS YET.<br>GRAB ONE IN DIG → SEARCH ONLINE,<br>OR OPEN ONE FROM MY DOWNLOADS.</div>' : "";
+    return;
+  }
+  box.innerHTML = `<div class="sp-head">${kind === "pack" ? "YOUR PACKS" : "RECENT PACKS"}${kind !== "pack" && packs.length > 3 ? ` <button class="linkish" id="spAll">SEE ALL ${packs.length}</button>` : ""}</div>`;
+  for (const p of list) {
+    const el = document.createElement("div");
+    el.className = "sp-row";
+    const sub = [p.source, p.size ? (p.size / 1048576).toFixed(1) + " MB" : "", ago(p.at)].filter(Boolean).join(" · ");
+    el.innerHTML = `<span class="sp-ico" data-icon="${/\.zip$/i.test(p.path) ? "zip" : "crate"}"></span>
+      <div class="meta"><div class="name" title="${esc(p.path)}">${esc(p.name)}</div><div class="sub">${esc(sub)}</div></div>
+      <div class="actions"><button class="btn sp-open">OPEN</button><button class="btn ghost sp-show" title="Show in Finder">📁</button>${p.url ? '<button class="btn ghost sp-post" title="Open the page it came from">↗</button>' : ""}<button class="btn ghost sp-rm" title="Remove from STASH (keeps the file)">✕</button></div>`;
+    renderIcons(el);
+    $(".sp-open", el).onclick = () => window.openRecentPack(p);
+    $(".sp-show", el).onclick = () => window.revealPath(p.path);
+    if (p.url) $(".sp-post", el).onclick = () => chrome.tabs.create({ url: p.url });
+    $(".sp-rm", el).onclick = () => window.removeRecentPack(p.path);
+    box.appendChild(el);
+  }
+  $("#spAll", box)?.addEventListener("click", () => $('#kindChips [data-kind="pack"]').click());
+}
+tabHooks.packsChanged = () => { if ($("#tab-stash").classList.contains("active")) renderStash(); };
+
 function renderStash() {
   const listEl = $("#libList");
   const f = $("#libFilter").value.trim().toLowerCase();
   const kind = $("#kindChips .chip.on")?.dataset.kind || "";
+  renderStashPacks(kind, f);
+  listEl.classList.toggle("hidden", kind === "pack");
+  if (kind === "pack") return;
   const items = library.filter((x) => (!kind || (x.kind || "loot") === kind) && (!f || `${x.name} ${x.packTitle || ""} ${x.source || ""}`.toLowerCase().includes(f)));
   if (!items.length) {
     listEl.innerHTML = `<div class="empty">${library.length ? "NOTHING MATCHES." : "YOUR STASH IS EMPTY.<br>DIG FOR LOOT, SPLIT A TRACK<br>OR FORGE SOME MIDI."}</div>`;

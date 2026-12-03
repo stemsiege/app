@@ -6,7 +6,7 @@
   const ICON = { zip: "zip", folder: "crate", audio: "wave", midi: "note" };
   const LABEL = { zip: "PACK", folder: "FOLDER", audio: "SAMPLE", midi: "MIDI" };
   const AUDIO_RE = /\.(wav|aiff?|mp3|flac|ogg|m4a)$/i, MIDI_RE = /\.(mid|midi)$/i;
-  let items = [], kind = "all", loaded = false;
+  let items = [], kind = "all", loaded = false, showAll = false;
   let player = new Audio(), playingRow = null, playUrl = null;
 
   const status = (t, cls) => setStatus($("#dlStatus"), t, cls);
@@ -74,30 +74,43 @@
 
   function render() {
     const q = $("#dlFilter").value.trim().toLowerCase();
+    if (q || kind !== "all") showAll = true;
+    const box = $("#dlList"), fbox = $("#dlFocus");
+    // Focus: the pack you just downloaded (from SEARCH ONLINE), else your latest pack.
     const focus = window.packFocus;
-    const fbox = $("#dlFocus");
-    if (focus) {
-      // Just downloaded a pack from SEARCH ONLINE: show only that one until asked for the rest.
-      const others = items.filter((i) => i.path !== focus.path).length;
-      const it = items.find((i) => i.path === focus.path) || { kind: "zip", ...focus };
+    const focusItem = focus ? items.find((i) => i.path === focus.path) || { kind: "zip", ...focus } : items.find((i) => i.kind === "zip" || i.kind === "folder");
+    if (!showAll && focusItem) {
+      const others = items.filter((i) => i.path !== focusItem.path).length;
+      $("#dlChips").classList.add("hidden");
       fbox.classList.remove("hidden");
-      $(".dl-focus-text", fbox).textContent = "Showing the pack you just downloaded.";
-      $("#dlShowAll").textContent = `SHOW ALL DOWNLOADS (${others})`;
+      $(".dl-focus-text", fbox).textContent = focus ? "Showing the pack you just downloaded." : "Showing your latest pack.";
+      $("#dlShowAll").textContent = `SHOW EVERYTHING (${others} more)`;
       $("#dlShowAll").classList.toggle("hidden", !others);
       status("");
-      const box = $("#dlList");
-      box.innerHTML = "";
-      box.appendChild(row(it));
+      box.innerHTML = `<div class="dl-latest-head">${focus ? "YOUR NEW PACK" : "LATEST PACK"}${focusItem.where === "packs" ? ' <span class="dl-where">IN MUSIC/STEMSIEGE/PACKS</span>' : ""}</div>`;
+      const r = row(focusItem); r.classList.add("dl-latest"); box.appendChild(r);
       return;
     }
     fbox.classList.add("hidden");
+    $("#dlChips").classList.remove("hidden");
     const list = items.filter((i) => (kind === "all" || i.kind === kind) && (!q || i.name.toLowerCase().includes(q)));
     const counts = { zip: 0, folder: 0, audio: 0, midi: 0 };
     items.forEach((i) => counts[i.kind]++);
     status(items.length ? `${counts.zip} packs · ${counts.folder} folders · ${counts.audio} samples · ${counts.midi} MIDI${list.length !== items.length ? ` · showing ${list.length}` : ""}` : "No sample packs, samples or MIDI in your Downloads folder yet.", items.length ? "ok" : "");
-    const box = $("#dlList");
     box.innerHTML = "";
+    if (items.some((i) => i.kind === "zip" || i.kind === "folder")) {
+      const back = document.createElement("button");
+      back.className = "btn ghost dl-more";
+      back.textContent = "← JUST THE LATEST PACK";
+      back.onclick = () => focusLatest();
+      box.appendChild(back);
+    }
     list.slice(0, 300).forEach((it) => box.appendChild(row(it)));
+  }
+  function focusLatest() {
+    showAll = false; kind = "all"; $("#dlFilter").value = "";
+    $$("#dlChips .chip").forEach((x) => x.classList.toggle("on", x.dataset.k === "all"));
+    render();
   }
 
   function row(it) {
@@ -108,7 +121,7 @@
     el.innerHTML = `
       ${canDrag ? '<span class="dl-grip" title="Drag into your DAW">⠿</span>' : '<span class="dl-grip off"></span>'}
       <span class="dl-ico" data-icon="${ICON[it.kind]}"></span>
-      <div class="meta"><div class="name" title="${esc(it.name)}">${esc(it.name)}</div><div class="sub"><span class="dl-kind">${LABEL[it.kind]}</span> ${esc(sub)}</div></div>
+      <div class="meta"><div class="name" title="${esc(it.name)}">${esc(it.name)}</div><div class="sub"><span class="dl-kind">${LABEL[it.kind]}</span> ${esc(sub)}${it.where === "packs" ? ' · <span class="dl-where">PACKS FOLDER</span>' : ""}</div></div>
       <div class="dl-actions">
         ${it.kind === "audio" ? '<button class="btn ghost dl-play" title="Preview">▶</button>' : ""}
         ${it.kind === "zip" || it.kind === "folder" ? '<button class="btn dl-open">OPEN</button>' : ""}
@@ -134,6 +147,7 @@
       if (!files.length) { status(`No audio or MIDI found in ${it.name}.`, "err"); return; }
       $('#digTabs [data-dig="opener"]').click();
       openPackFiles(files, it.name);
+      if (DESKTOP) window.addRecentPack?.({ name: it.name, path: it.path, size: it.size, count: it.count, source: it.where === "packs" ? "Packs folder" : "Downloads" });
       $("#packInfo")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { status(`Couldn't open ${it.name}: ${e.message}`, "err"); }
     finally { btn.disabled = false; btn.textContent = "OPEN"; }
@@ -155,16 +169,15 @@
   // ---------- Controls ----------
   $$("#dlChips .chip").forEach((c) => c.addEventListener("click", () => {
     $$("#dlChips .chip").forEach((x) => x.classList.toggle("on", x === c));
-    kind = c.dataset.k;
-    if (window.packFocus && kind !== "all") window.clearPackFocus(); else render();
+    kind = c.dataset.k; showAll = true; render();
   }));
-  $("#dlFilter").addEventListener("input", () => { if (window.packFocus && $("#dlFilter").value) window.clearPackFocus(); else render(); });
-  $("#dlShowAll").addEventListener("click", () => window.clearPackFocus());
-  document.addEventListener("packfocus", () => { if (loaded) render(); });
+  $("#dlFilter").addEventListener("input", () => { if ($("#dlFilter").value) showAll = true; render(); });
+  $("#dlShowAll").addEventListener("click", () => { showAll = true; if (window.packFocus) window.clearPackFocus(); else render(); });
+  document.addEventListener("packfocus", () => { if (!loaded) return; if (window.packFocus) showAll = false; render(); });
   $("#dlRefresh").addEventListener("click", () => load(true));
   $("#dlReveal")?.addEventListener("click", () => window.__nativeCall("openDownloads"));
   $$("#digTabs button").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.dig === "downloads") load(false);
+    if (b.dataset.dig === "downloads") { showAll = false; kind = "all"; $("#dlFilter").value = ""; $$("#dlChips .chip").forEach((x) => x.classList.toggle("on", x.dataset.k === "all")); load(false); }
     else if (!player.paused) player.pause();
   }));
 })();

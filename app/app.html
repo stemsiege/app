@@ -105,7 +105,7 @@
         </div>
         <div id="dlList" class="dl-list"></div>
         <ul class="hint steps-list">
-          <li>Shows the sample packs (.zip), sample folders, loose samples and MIDI files in your Downloads folder, newest first.</li>
+          <li>Shows your latest pack first. SHOW EVERYTHING lists all the packs, sample folders, samples and MIDI in your Downloads<span class="only-desktop"> and Music/StemSiege/Packs</span> folders.</li>
           <li>OPEN a pack or folder to preview every sample in it, no unzipping needed.</li>
           <li class="only-desktop">Drag any sample or MIDI file by its ⠿ handle straight onto a track.</li>
           <li class="only-web">The web version can preview and open files. For drag-and-drop into your DAW, use the desktop app.</li>
@@ -278,7 +278,9 @@
         <button class="chip" data-kind="loot">LOOT</button>
         <button class="chip" data-kind="stem">STEMS</button>
         <button class="chip" data-kind="midi">MIDI</button>
+        <button class="chip only-desktop" data-kind="pack">PACKS</button>
       </div>
+      <div id="stashPacks" class="stash-packs only-desktop"></div>
       <p class="hint only-desktop">Grab any item by its <b>⠿</b> handle and drop it into your DAW.</p><p class="hint only-web">Everything here is saved in your Downloads folder. <a href="#" id="abletonHelp">How to use these in Ableton</a></p>
       <div id="libList" class="list"></div>
     </section>
@@ -317,6 +319,12 @@
         <p class="muted small desktop-only">Everything you save goes into <code>Music/StemSiege/</code> (Packs, Stems, MIDI). Tip: in Ableton, drag that folder into the browser's Places so it's always one click away.</p>
         <p class="muted small web-only">In the web version, saved files go to your browser's Downloads folder. For drag-and-drop straight into your DAW and a tidy Music/StemSiege folder, install the desktop app.</p>
       </div>
+      <div class="panel only-desktop">
+        <h3>PACKS</h3>
+        <label class="checkrow"><input type="checkbox" id="movePacks" checked /> Move packs I download from SEARCH ONLINE into Music/StemSiege/Packs</label>
+        <p class="muted small">Downloads gets cluttered and tidied up. Packs are safer in their own folder: add Music/StemSiege to Ableton's Places once and every pack shows up there. GRAB always saves there.</p>
+        <button id="openPacksFolder" class="btn ghost">📁 OPEN THE PACKS FOLDER</button>
+      </div>
       <div class="panel only-desktop" id="updPanel">
         <h3>UPDATES</h3>
         <p class="small">You have StemSiege <b id="verNow">…</b></p>
@@ -339,6 +347,7 @@
 
   <script src="core.js"></script>
   <script src="settings.js"></script>
+  <script src="packs.js"></script>
   <script src="search.js"></script>
   <script src="update.js"></script>
   <script src="downloads.js"></script>

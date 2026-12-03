@@ -310,15 +310,15 @@ function countAudio(dir, limit = 2000) {
   walk(dir, 0);
   return n;
 }
-function insideDownloads(p) {
-  const rel = path.relative(downloadsDir(), path.resolve(p));
-  return rel && !rel.startsWith("..") && !path.isAbsolute(rel);
+function insideDir(dir, p) {
+  const rel = path.relative(dir, path.resolve(p));
+  return !!rel && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
-handle("listDownloads", async () => {
-  const dir = downloadsDir();
+const packsDir = () => { const d = path.join(rootDir(), "Packs"); fs.mkdirSync(d, { recursive: true }); return d; };
+function insideDownloads(p) { return insideDir(downloadsDir(), p) || insideDir(packsDir(), p); }
+function scanForDownloads(dir, where, items) {
   let ents = [];
-  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { dir, error: "Couldn't read your Downloads folder." }; }
-  const items = [];
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return false; }
   for (const e of ents) {
     if (e.name.startsWith(".") || /\.(part|crdownload|download)$/i.test(e.name)) continue;
     const full = path.join(dir, e.name);
@@ -331,9 +331,29 @@ handle("listDownloads", async () => {
     else if (MIDI_EXT.test(e.name)) items.push({ kind: "midi", ...describe(full) });
     else if (AUDIO_EXT.test(e.name)) items.push({ kind: "audio", ...describe(full) });
   }
+  for (const it of items) if (!it.where) it.where = where;
+  return true;
+}
+handle("listDownloads", async () => {
+  const dir = downloadsDir(), items = [];
+  if (!scanForDownloads(dir, "downloads", items)) return { dir, error: "Couldn't read your Downloads folder." };
+  scanForDownloads(packsDir(), "packs", items);
   items.sort((a, b) => b.modified - a.modified);
-  return { dir, items: items.slice(0, 400) };
+  return { dir, packs: packsDir(), items: items.slice(0, 400) };
 });
+
+// Move a pack from Downloads into Music/StemSiege/Packs (a tidier, safer home than Downloads).
+handle("movePackToLibrary", async (p) => {
+  if (!p || !insideDir(downloadsDir(), p) || !/\.zip$/i.test(p) || !fs.existsSync(p)) return null;
+  const dest = nonexistent(path.join(packsDir(), path.basename(p)));
+  try { fs.renameSync(p, dest); }
+  catch (e) {
+    if (e.code !== "EXDEV") throw e;
+    fs.copyFileSync(p, dest); fs.unlinkSync(p);
+  }
+  return describe(dest);
+});
+handle("openPacksFolder", async () => { shell.openPath(packsDir()); return true; });
 handle("folderAudio", async (p) => {
   if (!p || !insideDownloads(p) || !fs.existsSync(p)) return [];
   return walkAudio(p, p).sort((a, b) => a.relPath.localeCompare(b.relPath));

@@ -430,6 +430,7 @@ window.onNativeFiles = async ({ files = [], label = "" }) => {
 // After you download a pack from SEARCH ONLINE, StemSiege focuses on that pack only:
 // your other downloads are hidden until you ask for them.
 window.packFocus = null;
+let recentExpanded = false;
 window.setPackFocus = (info) => {
   window.packFocus = info ? { ...info, at: Date.now() } : null;
   renderRecent();
@@ -443,7 +444,7 @@ async function renderRecent() {
   let zips = [];
   try { zips = (await window.listRecentZips()) || []; } catch { zips = []; }
   const focus = window.packFocus;
-  $("#recentBox h3 .rtitle").textContent = focus ? "YOUR NEW PACK" : "RECENT DOWNLOADS";
+  $("#recentBox h3 .rtitle").textContent = focus ? "YOUR NEW PACK" : recentExpanded ? "RECENT DOWNLOADS" : "LATEST DOWNLOAD";
   if (focus) {
     const others = zips.filter((z) => z.path !== focus.path).length;
     zips = [zips.find((z) => z.path === focus.path) || focus];
@@ -457,7 +458,8 @@ async function renderRecent() {
     if (!zips.length) { list.innerHTML = '<div class="muted small">No .zip files in your Downloads folder yet.</div>'; return; }
     list.innerHTML = "";
   }
-  zips.slice(0, 12).forEach((z) => {
+  const total = zips.length;
+  zips.slice(0, focus ? 1 : recentExpanded ? 12 : 1).forEach((z) => {
     const row = document.createElement("div");
     row.className = "recent-row" + (focus ? " focus" : "");
     row.innerHTML = `<span data-icon="zip"></span><div class="meta"><div class="name" title="${esc(z.name)}">${esc(z.name)}</div><div class="sub">${(z.size / 1048576).toFixed(1)} MB · ${ago(z.modified)}</div></div><button class="btn">OPEN</button>`;
@@ -468,10 +470,18 @@ async function renderRecent() {
       const f = await window.fetchLocal(z);
       btn.textContent = "OPEN";
       openPackFiles([f], z.name);
+      window.addRecentPack?.({ name: z.name, path: z.path, size: z.size, source: "Downloads" });
       $("#packInfo").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     list.appendChild(row);
   });
+  if (!focus && total > 1) {
+    const more = document.createElement("button");
+    more.className = "linkish recent-more";
+    more.textContent = recentExpanded ? "SHOW JUST THE LATEST" : `SHOW ${Math.min(total, 12) - 1} MORE`;
+    more.onclick = () => { recentExpanded = !recentExpanded; renderRecent(); };
+    list.appendChild(more);
+  }
 }
 $("#recentRefresh")?.addEventListener("click", renderRecent);
 tabHooks.dig = renderRecent;
