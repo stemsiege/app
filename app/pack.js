@@ -427,16 +427,39 @@ window.onNativeFiles = async ({ files = [], label = "" }) => {
 };
 
 // ---------- Recent downloads (~/Downloads zips) ----------
+// After you download a pack from SEARCH ONLINE, StemSiege focuses on that pack only:
+// your other downloads are hidden until you ask for them.
+window.packFocus = null;
+window.setPackFocus = (info) => {
+  window.packFocus = info ? { ...info, at: Date.now() } : null;
+  renderRecent();
+  document.dispatchEvent(new CustomEvent("packfocus"));
+};
+window.clearPackFocus = () => window.setPackFocus(null);
+
 async function renderRecent() {
   const list = $("#recentList");
   if (!window.listRecentZips) { $("#recentBox").classList.add("hidden"); return; }
   let zips = [];
   try { zips = (await window.listRecentZips()) || []; } catch { zips = []; }
-  if (!zips.length) { list.innerHTML = '<div class="muted small">No .zip files in your Downloads folder yet.</div>'; return; }
-  list.innerHTML = "";
+  const focus = window.packFocus;
+  $("#recentBox h3 .rtitle").textContent = focus ? "YOUR NEW PACK" : "RECENT DOWNLOADS";
+  if (focus) {
+    const others = zips.filter((z) => z.path !== focus.path).length;
+    zips = [zips.find((z) => z.path === focus.path) || focus];
+    list.innerHTML = "";
+    const note = document.createElement("div");
+    note.className = "focus-note";
+    note.innerHTML = `<span class="muted small">Showing the pack you just downloaded.</span>${others ? `<button class="btn ghost">SHOW MY OTHER DOWNLOADS (${others})</button>` : ""}`;
+    $(".btn", note)?.addEventListener("click", () => window.clearPackFocus());
+    list.appendChild(note);
+  } else {
+    if (!zips.length) { list.innerHTML = '<div class="muted small">No .zip files in your Downloads folder yet.</div>'; return; }
+    list.innerHTML = "";
+  }
   zips.slice(0, 12).forEach((z) => {
     const row = document.createElement("div");
-    row.className = "recent-row";
+    row.className = "recent-row" + (focus ? " focus" : "");
     row.innerHTML = `<span data-icon="zip"></span><div class="meta"><div class="name" title="${esc(z.name)}">${esc(z.name)}</div><div class="sub">${(z.size / 1048576).toFixed(1)} MB · ${ago(z.modified)}</div></div><button class="btn">OPEN</button>`;
     renderIcons(row);
     const btn = $(".btn", row);

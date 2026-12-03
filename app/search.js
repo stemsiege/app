@@ -377,7 +377,7 @@ function renderCards(cached, added = null) {
     </div>`).join("");
   $$(".gcard", box).forEach((el) => {
     const it = list[+el.dataset.n];
-    const open = (e) => { e?.preventDefault(); chrome.tabs.create({ url: it.url }); };
+    const open = (e) => { e?.preventDefault(); chrome.tabs.create({ url: it.url }); startWatch(it); };
     $(".gopen", el).onclick = open;
     $(".gtitle", el).onclick = open;
     if (DESKTOP) $(".ggrab", el).onclick = () => grab(it, el);
@@ -385,6 +385,42 @@ function renderCards(cached, added = null) {
   easeSummary();
   queueProbes(list);
 }
+
+// ---------- Watch Downloads after OPEN ↗ (desktop app) ----------
+// When you open a result in your browser and download the pack there, StemSiege spots the new .zip
+// in your Downloads folder, opens it in OPEN A PACK and hides your other downloads.
+let dlWatch = null;
+function stopWatch(msg) {
+  if (dlWatch) { clearInterval(dlWatch.timer); dlWatch = null; }
+  $("#gWatch").classList.add("hidden");
+  if (msg) toast("DIG", msg);
+}
+async function startWatch(it) {
+  if (!DESKTOP || !window.listRecentZips) return;
+  stopWatch();
+  const before = new Set(((await window.listRecentZips()) || []).map((z) => z.path));
+  const since = Date.now() - 5000;
+  const w = (dlWatch = { started: Date.now(), timer: null });
+  $("#gWatch").classList.remove("hidden");
+  $("#gWatch .gwatch-text").textContent = `Download the pack from ${it.host} and it'll open here automatically.`;
+  w.timer = setInterval(async () => {
+    if (dlWatch !== w) return;
+    if (Date.now() - w.started > 20 * 60 * 1000) return stopWatch();
+    let zips = [];
+    try { zips = (await window.listRecentZips()) || []; } catch { return; }
+    const fresh = zips.find((z) => !before.has(z.path) && z.modified >= since);
+    if (!fresh) return;
+    stopWatch();
+    sfx("get");
+    window.setPackFocus(fresh);
+    const f = await window.fetchLocal(fresh);
+    $('#digTabs [data-dig="opener"]').click();
+    openPackFiles([f], fresh.name);
+    $("#packInfo")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("NEW PACK!", `${fresh.name} landed in Downloads, so it's open in OPEN A PACK.`);
+  }, 2500);
+}
+$("#gWatchStop").addEventListener("click", () => stopWatch());
 
 // ---------- GRAB (desktop app) ----------
 const KIND_LABEL = { zip: "ZIP", dropbox: "DROPBOX", drive: "GOOGLE DRIVE", mediafire: "MEDIAFIRE" };
@@ -404,7 +440,7 @@ async function grab(it, card) {
   btn.disabled = false; btn.textContent = "⬇ GRAB";
   if (res.error || !res.links?.length) {
     box.innerHTML = `<span class="muted small">${res.error ? esc(res.error) + ". " : "No direct download on this page (it may need an email, a follow, or a click on the site). "}</span><button class="btn ghost gopen2">OPEN THE PAGE ↗</button>`;
-    $(".gopen2", box).onclick = () => chrome.tabs.create({ url: it.url });
+    $(".gopen2", box).onclick = () => { chrome.tabs.create({ url: it.url }); startWatch(it); };
     return;
   }
   if (res.links.length === 1) return grabLink(res.links[0], it, box);
@@ -420,11 +456,13 @@ async function grabLink(link, it, box) {
   delete grabBars[link.id];
   if (res.error) {
     box.innerHTML = `<span class="muted small">${esc(res.error)}</span> <button class="btn ghost gopen2">OPEN THE PAGE ↗</button>`;
-    $(".gopen2", box).onclick = () => chrome.tabs.create({ url: it.url });
+    $(".gopen2", box).onclick = () => { chrome.tabs.create({ url: it.url }); startWatch(it); };
     return;
   }
   box.innerHTML = `<span class="small" style="color:var(--accent2)">✓ Saved to Music/StemSiege/Packs · opening it in OPEN A PACK…</span>`;
   sfx("get");
+  stopWatch();
+  window.setPackFocus(res.file);
   const f = await window.fetchLocal(res.file);
   $('#digTabs [data-dig="opener"]').click();
   openPackFiles([f], res.file.name);

@@ -1,6 +1,6 @@
 **New in this version**
 
-- DIG → **MY DOWNLOADS**: see the sample packs, sample folders, samples and MIDI in your Downloads folder, newest first. Open packs and folders in the pack opener, preview samples, and drag samples or MIDI straight onto a track.
-- DIG → SEARCH ONLINE: every result is now marked **EASY DOWNLOAD** (a direct download is on the page, so ⬇ GRAB brings it straight in) or **REQUIRES EXTRA STEPS** (it needs an email, a follow, a sign-in or another click). Easy ones come first, and "Easy downloads only" hides the rest.
+- DIG focuses on the pack you just downloaded. After ⬇ GRAB, or after you press OPEN ↗ on a search result and download the pack in your browser, StemSiege spots the new zip, opens it in OPEN A PACK, and hides your other downloads (one click brings them back).
+- MY DOWNLOADS shows just your new pack first, with SHOW ALL DOWNLOADS for everything else.
 
-**Installing on Mac:** open the .dmg (arm64 for Apple-chip Macs), drag StemSiege into Applications and replace the old one. Or just use ⚙ → CHECK FOR UPDATES.
+**Installing on Mac:** use ⚙ → CHECK FOR UPDATES, or open the arm64 .dmg and drag StemSiege into Applications, replacing the old one.

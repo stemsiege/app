@@ -74,6 +74,23 @@
 
   function render() {
     const q = $("#dlFilter").value.trim().toLowerCase();
+    const focus = window.packFocus;
+    const fbox = $("#dlFocus");
+    if (focus) {
+      // Just downloaded a pack from SEARCH ONLINE: show only that one until asked for the rest.
+      const others = items.filter((i) => i.path !== focus.path).length;
+      const it = items.find((i) => i.path === focus.path) || { kind: "zip", ...focus };
+      fbox.classList.remove("hidden");
+      $(".dl-focus-text", fbox).textContent = "Showing the pack you just downloaded.";
+      $("#dlShowAll").textContent = `SHOW ALL DOWNLOADS (${others})`;
+      $("#dlShowAll").classList.toggle("hidden", !others);
+      status("");
+      const box = $("#dlList");
+      box.innerHTML = "";
+      box.appendChild(row(it));
+      return;
+    }
+    fbox.classList.add("hidden");
     const list = items.filter((i) => (kind === "all" || i.kind === kind) && (!q || i.name.toLowerCase().includes(q)));
     const counts = { zip: 0, folder: 0, audio: 0, midi: 0 };
     items.forEach((i) => counts[i.kind]++);
@@ -138,9 +155,12 @@
   // ---------- Controls ----------
   $$("#dlChips .chip").forEach((c) => c.addEventListener("click", () => {
     $$("#dlChips .chip").forEach((x) => x.classList.toggle("on", x === c));
-    kind = c.dataset.k; render();
+    kind = c.dataset.k;
+    if (window.packFocus && kind !== "all") window.clearPackFocus(); else render();
   }));
-  $("#dlFilter").addEventListener("input", render);
+  $("#dlFilter").addEventListener("input", () => { if (window.packFocus && $("#dlFilter").value) window.clearPackFocus(); else render(); });
+  $("#dlShowAll").addEventListener("click", () => window.clearPackFocus());
+  document.addEventListener("packfocus", () => { if (loaded) render(); });
   $("#dlRefresh").addEventListener("click", () => load(true));
   $("#dlReveal")?.addEventListener("click", () => window.__nativeCall("openDownloads"));
   $$("#digTabs button").forEach((b) => b.addEventListener("click", () => {

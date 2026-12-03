@@ -502,3 +502,14 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .gease-bar { display: flex; align-items: center; gap: 14px; margin: 4px 3px 0; flex-wrap: wrap; }
 .gcard.hidden { display: none; }
 .ease-easy { color: var(--ok); } .ease-extra { color: #ffb347; }
+
+/* ---- v16: focus on the newest pack ---- */
+.focus-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 3px 8px; padding: 8px 10px; background: #071a12; box-shadow: 0 0 0 2px #0f3d2a; }
+.focus-note.hidden { display: none; }
+.focus-note .btn { padding: 5px 10px; font-size: 11px; }
+.recent-row.focus { box-shadow: 0 0 0 2px var(--ok); }
+.gwatch { display: flex; align-items: center; gap: 10px; margin: 6px 3px; padding: 8px 10px; background: #06141d; box-shadow: 0 0 0 2px var(--line-hi); font-size: 12px; }
+.gwatch.hidden { display: none; }
+.gwatch-text { flex: 1; }
+.gwatch .btn { padding: 4px 9px; font-size: 10px; }
+.gwatch-dot { width: 8px; height: 8px; background: var(--accent2); animation: gblink 1s steps(2) infinite; }

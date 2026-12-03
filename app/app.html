@@ -62,7 +62,7 @@
         </label>
         <div class="ctrl-row center"><button id="packFolderBtn" class="btn ghost">CHOOSE FOLDER</button><input id="packFolder" type="file" webkitdirectory multiple hidden /></div>
         <div id="recentBox" class="panel">
-          <h3>RECENT DOWNLOADS <button id="recentRefresh" class="icon-btn" title="Refresh">↻</button></h3>
+          <h3><span class="rtitle">RECENT DOWNLOADS</span> <button id="recentRefresh" class="icon-btn" title="Refresh">↻</button></h3>
           <div id="recentList" class="recent-list"><div class="muted small">Looking in your Downloads folder…</div></div>
         </div>
         <div id="packInfo" class="panel hidden"></div>
@@ -96,6 +96,7 @@
           <button class="chip" data-k="midi">MIDI</button>
         </div>
         <div id="dlStatus" class="status"></div>
+        <div id="dlFocus" class="focus-note hidden"><span class="dl-focus-text muted small"></span><button id="dlShowAll" class="btn ghost">SHOW ALL DOWNLOADS</button></div>
         <div id="dlWebPick" class="panel hidden">
           <h3>LET STEMSIEGE SEE YOUR DOWNLOADS</h3>
           <p class="small">Browsers can only look inside a folder you choose. Pick your <b>Downloads</b> folder once and StemSiege will remember it.</p>
@@ -127,6 +128,7 @@
           <label class="checkrow"><input type="checkbox" id="gEasyOnly" /> Easy downloads only</label>
           <span id="gEaseCount" class="muted small"></span>
         </div>
+        <div id="gWatch" class="gwatch hidden"><span class="gwatch-dot"></span><span class="gwatch-text"></span><button id="gWatchStop" class="btn ghost">STOP</button></div>
         <div id="gStatus" class="status"></div>
         <div id="gCards" class="gcards"></div>
         <button id="gMore" class="btn ghost gmore hidden">LOAD MORE</button>
