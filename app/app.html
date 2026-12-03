@@ -160,23 +160,6 @@
         <span class="cart-title">INSERT TRACK</span>
         <span class="cart-sub">Drop an audio file here or click to choose · max 6 min</span>
       </label>
-      <div id="splitSetup" class="panel hidden">
-        <div class="file-line"><span data-icon="note"></span><span id="splitName"></span><span id="splitDur" class="muted"></span></div>
-        <div class="split-modes">
-          <label class="mode-opt"><input type="radio" name="splitMode" value="ai" checked /> <b>AI SPLIT</b> <span class="muted">Best quality. Each stem is cleanly separated by an AI model that runs on your computer, so your audio never leaves it. The first split downloads the model once (~170 MB).</span></label>
-          <label class="mode-opt"><input type="radio" name="splitMode" value="quick" /> <b>QUICK SPLIT</b> <span class="muted">Instant and offline, but rougher: stems will bleed into each other.</span></label>
-        </div>
-        <div id="quickOpts" class="sliders hidden">
-          <label>VOCAL FOCUS <output id="vfOut">3</output>
-            <input id="vocalFocus" type="range" min="1" max="6" step="1" value="3" />
-            <small>Higher = only the most centred sounds count as vocals</small>
-          </label>
-          <label>BASS CUTOFF <output id="bcOut">160 Hz</output>
-            <input id="bassCut" type="range" min="80" max="300" step="10" value="160" />
-          </label>
-        </div>
-        <button id="splitGo" class="btn big">▶ START SPLIT</button>
-      </div>
       <div id="splitProgress" class="panel hidden">
         <div class="pbar"><i id="splitBar"></i></div>
         <div id="splitMsg" class="status">LOADING…</div>

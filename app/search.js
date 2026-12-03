@@ -166,6 +166,7 @@ async function runSearch(force = true) {
   $("#gSetup").classList.add("hidden");
 
   state = { key: cacheKey(), seen: new Map(), pages: { web: 0, reddit: 0 }, more: { web: true, reddit: true }, live: false };
+  autoRounds = 0; clearTimeout(autoTimer);
   if (!force) {
     const c = (await chrome.storage.local.get(state.key))[state.key];
     if (c && Date.now() - c.at < CACHE_MS && c.items.length) {
@@ -198,14 +199,15 @@ async function runSearch(force = true) {
   state.live = true;
   renderCards(false);
   saveCache();
+  autoFillSoon();
 }
 
 // LOAD MORE: the next page from the web and from Reddit.
-async function loadMore() {
+async function loadMore(auto = false) {
   if (!state) return;
   const id = searchId;
   const btn = $("#gMore");
-  btn.disabled = true; btn.textContent = "LOADING…";
+  btn.disabled = true; btn.textContent = auto ? "FINDING MORE…" : "LOADING…";
   const before = state.seen.size;
   try {
     if (!state.live) {
@@ -234,7 +236,7 @@ async function loadMore() {
     btn.disabled = false; btn.textContent = "LOAD MORE";
   }
   if (id !== searchId) return;
-  renderCards(false, state.seen.size - before);
+  renderCards(false, auto ? null : state.seen.size - before);
   saveCache();
 }
 
@@ -297,31 +299,70 @@ function easeTag(ease) {
   if (ease === "extra") return '<span class="gease extra" title="' + (DESKTOP ? "No direct download on this page: it needs an email, a follow, a checkout, a sign-in or a click through to another site." : "Open the page to find the download: it may need an email, a follow, a sign-in or another click.") + '">REQUIRES EXTRA STEPS</span>';
   return '<span class="gease checking" title="Checking the page for a direct download…">CHECKING…</span>';
 }
-let probeQueue = [], probing = 0;
+let probeQueue = [], probing = 0, probingReddit = 0;
 function queueProbes(list) {
   if (!DESKTOP) return;
   const want = new Set(probeQueue.map((i) => i.url));
   const busy = new Set([...want, ...(state ? [...state.seen.values()].filter((x) => x.probing).map((x) => x.url) : [])]);
-  for (const it of list) if (!easeOf(it) && !it.probing && !busy.has(it.url)) { probeQueue.push(it); busy.add(it.url); }
+  for (const it of list) if (!easeOf(it) && !it.probing && !it.retryAt && !busy.has(it.url)) { probeQueue.push(it); busy.add(it.url); }
   pumpProbes();
 }
+// Pages are checked 4 at a time; Reddit one at a time (it rate-limits). A page that fails to load
+// (rate limit, timeout, blocked) is retried twice before it counts as REQUIRES EXTRA STEPS, and a
+// failure is only remembered for 15 minutes, so a bad moment doesn't hide an easy download for a day.
+const RETRY_MS = [4000, 15000];
 function pumpProbes() {
-  while (probing < 3 && probeQueue.length) {
-    const it = probeQueue.shift();
-    it.probing = true; probing++;
-    const done = (links) => {
-      const ease = links.length ? "easy" : "extra";
-      easeCache[it.url] = { ease, at: Date.now() };
+  for (let i = 0; i < probeQueue.length && probing < 4; ) {
+    const it = probeQueue[i];
+    if (it.reddit && probingReddit >= 1) { i++; continue; }
+    probeQueue.splice(i, 1);
+    it.probing = true; probing++; if (it.reddit) probingReddit++;
+    const finish = (ease, links, ttl) => {
+      easeCache[it.url] = { ease, at: Date.now() - (EASE_TTL - ttl) };
       chrome.storage.local.set({ gease: easeCache });
-      // apply to this result and any copy of the same page in the current search
       const same = [it, ...(state ? [...state.seen.values()].filter((x) => x.url === it.url && x !== it) : [])];
       same.forEach((x) => { x.ease = ease; x.links = links; });
       updateEase(it);
     };
-    window.__nativeCall("grabFind", it.url).then((res) => done(res?.links || [])).catch(() => done([]))
-      .finally(() => { it.probing = false; probing--; pumpProbes(); });
+    window.__nativeCall("grabFind", it.url)
+      .then((res) => {
+        if (res && res.links && res.links.length) return finish("easy", res.links, EASE_TTL);
+        if (res && !res.error) return finish("extra", [], EASE_TTL);
+        throw new Error(res?.error || "no answer");
+      })
+      .catch(() => {
+        it.tries = (it.tries || 0) + 1;
+        if (it.tries <= RETRY_MS.length) {
+          it.retryAt = Date.now() + RETRY_MS[it.tries - 1];
+          setTimeout(() => { it.retryAt = 0; probeQueue.push(it); pumpProbes(); }, RETRY_MS[it.tries - 1]);
+        } else finish("extra", [], 15 * 60 * 1000);
+      })
+      .finally(() => { it.probing = false; probing--; if (it.reddit) probingReddit--; pumpProbes(); autoFillSoon(); });
   }
 }
+
+// ---------- Get as many results as possible ----------
+// After a search, keep pulling more pages in the background (spaced out, so Google doesn't
+// ask for a robot check) until there are plenty of EASY DOWNLOADs or Google runs out.
+const EASY_TARGET = 15;
+let autoRounds = 0, autoTimer = 0, autoBusy = false;
+function easyCount() { return state ? [...state.seen.values()].filter((i) => i.ease === "easy").length : 0; }
+function stillChecking() { return state ? [...state.seen.values()].some((i) => !i.ease) : false; }
+function autoFillSoon(delay = 1800) {
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(autoFill, delay);
+}
+async function autoFill() {
+  if (!state || !state.live || autoBusy) return;
+  const maxRounds = $("#gEasyOnly").checked ? (DESKTOP ? MAX_PAGES - 1 : 4) : (DESKTOP ? 4 : 2);
+  if (autoRounds >= maxRounds || easyCount() >= EASY_TARGET) return;
+  if (!(state.more.web || state.more.reddit)) return;
+  if (DESKTOP && stillChecking()) return; // wait until this page's results are checked
+  autoBusy = true; autoRounds++;
+  try { await loadMore(true); } finally { autoBusy = false; }
+  if (!DESKTOP) autoFillSoon();
+}
+
 function updateEase(it) {
   const card = $$("#gCards .gcard").find((c) => c.dataset.url === it.url);
   if (!card) return;
@@ -334,7 +375,7 @@ function easeSummary() {
   const easy = all.filter((i) => i.ease === "easy").length, pending = all.filter((i) => !i.ease).length;
   $("#gEaseCount").textContent = pending ? `${easy} easy so far · checking ${pending}…` : `${easy} easy download${easy === 1 ? "" : "s"}`;
 }
-$("#gEasyOnly").addEventListener("change", () => state && renderCards(false));
+$("#gEasyOnly").addEventListener("change", () => { if (!state) return; renderCards(false); autoFillSoon(300); });
 
 function rank(items) {
   // Pages that matched more than one search first, then newest, then Google's order.

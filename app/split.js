@@ -16,8 +16,6 @@ const dz = $("#dropZone");
 ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, () => dz.classList.remove("over")));
 dz.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadSplitFile(f); });
 $("#splitFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) loadSplitFile(f); e.target.value = ""; });
-$("#vocalFocus").addEventListener("input", (e) => ($("#vfOut").textContent = e.target.value));
-$("#bassCut").addEventListener("input", (e) => ($("#bcOut").textContent = e.target.value + " Hz"));
 
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -26,7 +24,6 @@ async function loadSplitFile(file) {
   splitResult = null; stemSaved = {};
   $("#stemList").innerHTML = "";
   $("#splitFooter").classList.add("hidden");
-  $("#splitSetup").classList.add("hidden");
   $("#splitProgress").classList.remove("hidden");
   $("#splitBar").style.width = "10%";
   setStatus($("#splitMsg"), "READING CARTRIDGE…");
@@ -38,11 +35,7 @@ async function loadSplitFile(file) {
     const L = buf.getChannelData(0).slice();
     const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice();
     splitAudio = { L, R, sr: buf.sampleRate, name: file.name.replace(/\.[^.]+$/, ""), duration: buf.duration, mono: buf.numberOfChannels < 2 };
-    $("#splitName").textContent = splitAudio.name;
-    $("#splitDur").textContent = fmtTime(buf.duration) + (splitAudio.mono ? " · MONO" : "");
-    $("#splitProgress").classList.add("hidden");
-    $("#splitSetup").classList.remove("hidden");
-    if (splitAudio.mono && splitMode() === "quick") toast("HEADS UP", "This file is mono, so QUICK SPLIT can't find vocals by stereo position. AI SPLIT works fine on mono.");
+    runAiSplit();
   } catch (err) {
     sfx("err");
     setStatus($("#splitMsg"), "CAN'T READ THAT FILE: " + err.message, "err");
@@ -56,9 +49,8 @@ async function makeSplitWorker() {
   } catch { return new Worker("split-worker.js"); }
 }
 
-async function runQuickSplit() {
+async function runQuickSplit(note = "") {
   const { L, R, sr, name } = splitAudio;
-  $("#splitGo").disabled = true;
   $("#splitProgress").classList.remove("hidden");
   $("#splitBar").style.width = "0%";
   setStatus($("#splitMsg"), "SPLITTING… 0%");
@@ -71,22 +63,20 @@ async function runQuickSplit() {
       setStatus($("#splitMsg"), `SPLITTING… ${Math.round(m.p * 100)}%`);
     } else if (m.type === "done") {
       worker.terminate();
-      $("#splitGo").disabled = false;
       splitResult = { out: m.out, peaks: m.peaks, sr, name };
-      setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(1)}s · 4 STEMS UNLOCKED`, "ok");
+      setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(1)}s · 4 STEMS UNLOCKED${note}`, "ok");
       sfx("get");
       renderStems();
     } else if (m.type === "error") {
       worker.terminate();
-      $("#splitGo").disabled = false;
       sfx("err");
       setStatus($("#splitMsg"), "SPLIT FAILED: " + m.message, "err");
     }
   };
-  worker.onerror = (e) => { $("#splitGo").disabled = false; setStatus($("#splitMsg"), "SPLIT FAILED: " + e.message, "err"); };
+  worker.onerror = (e) => { setStatus($("#splitMsg"), "SPLIT FAILED: " + e.message, "err"); };
   // copy so the original stays available for another pass
   const Lc = L.slice(), Rc = R.slice();
-  worker.postMessage({ L: Lc, R: Rc, sr, opts: { vocalFocus: +$("#vocalFocus").value, bassCut: +$("#bassCut").value } }, [Lc.buffer, Rc.buffer]);
+  worker.postMessage({ L: Lc, R: Rc, sr, opts: { vocalFocus: 3, bassCut: 160 } }, [Lc.buffer, Rc.buffer]);
 }
 
 // ---------- AI SPLIT (HTDemucs, runs on this computer) ----------
@@ -98,8 +88,6 @@ const AI_MODEL = "https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htd
 const AI_CACHE = "stemsiege-ai-v1";
 let aiProc = null, aiLoading = null;
 
-function splitMode() { return ($('input[name="splitMode"]:checked') || {}).value || "ai"; }
-$$('input[name="splitMode"]').forEach((r) => r.addEventListener("change", () => $("#quickOpts").classList.toggle("hidden", splitMode() !== "quick")));
 
 async function aiModelBuffer(onProg) {
   let cache = null;
@@ -127,7 +115,7 @@ async function aiReady(onProg) {
       onProgress: (i) => aiOnProgress(i.progress),
     });
     const buf = await aiModelBuffer(onProg);
-    setStatus($("#splitMsg"), "WAKING THE AI…");
+    setStatus($("#splitMsg"), "GETTING READY…");
     await proc.loadModel(buf);
     proc.hasGPU = hasGPU;
     return (aiProc = proc);
@@ -137,8 +125,7 @@ async function aiReady(onProg) {
 
 let aiOnProgress = () => {};
 async function runAiSplit() {
-  const { L, R, sr, name, duration } = splitAudio;
-  $("#splitGo").disabled = true;
+  const { L, R, sr, name } = splitAudio;
   $("#splitProgress").classList.remove("hidden");
   $("#splitBar").style.width = "0%";
   const t0 = performance.now();
@@ -146,16 +133,16 @@ async function runAiSplit() {
     if (sr !== 44100) throw new Error("this browser couldn't convert the track to 44.1 kHz");
     let cached = false;
     try { cached = !!(await (await caches.open(AI_CACHE)).match(AI_MODEL)); } catch {}
-    setStatus($("#splitMsg"), cached ? "LOADING THE AI…" : "DOWNLOADING THE AI MODEL (ONE TIME, ~170 MB)…");
+    setStatus($("#splitMsg"), cached ? "GETTING READY…" : "GETTING READY (FIRST TIME ONLY)…");
     const proc = await aiReady((p, got) => {
       $("#splitBar").style.width = Math.round(p * 30) + "%";
-      setStatus($("#splitMsg"), `DOWNLOADING THE AI MODEL (ONE TIME) · ${Math.round(got / 1e6)} / 172 MB`);
+      setStatus($("#splitMsg"), `GETTING READY (FIRST TIME ONLY) · ${Math.round(got / 1e6)} / 172 MB`);
     });
-    const slow = proc.hasGPU ? "" : " · NO GPU, THIS TAKES A FEW MINUTES";
+    const slow = proc.hasGPU ? "" : " · THIS CAN TAKE A FEW MINUTES";
     aiOnProgress = (p) => {
       const pct = Math.round(p * 100);
       $("#splitBar").style.width = Math.round(30 + p * 70) + "%";
-      setStatus($("#splitMsg"), `AI SPLITTING… ${pct}%${slow}`);
+      setStatus($("#splitMsg"), `SPLITTING… ${pct}%${slow}`);
     };
     aiOnProgress(0);
     await new Promise((r) => setTimeout(r, 30)); // let the screen update first
@@ -176,22 +163,16 @@ async function runAiSplit() {
     }
     splitResult = { out, peaks, sr, name };
     $("#splitBar").style.width = "100%";
-    setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(0)}s · 4 AI STEMS UNLOCKED`, "ok");
+    setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(0)}s · 4 STEMS UNLOCKED`, "ok");
     sfx("get");
     renderStems();
   } catch (err) {
     console.error(err);
-    sfx("err");
-    setStatus($("#splitMsg"), "AI SPLIT FAILED: " + (err && err.message || err) + ". Check your connection, or choose QUICK SPLIT.", "err");
-  } finally {
-    $("#splitGo").disabled = false;
+    // Couldn't run the AI (usually no internet for the first download): split offline instead.
+    return runQuickSplit(" · OFFLINE SPLIT, CONNECT TO THE INTERNET FOR CLEANER STEMS");
   }
 }
 
-$("#splitGo").addEventListener("click", () => {
-  if (!splitAudio) return;
-  if (splitMode() === "quick") runQuickSplit(); else runAiSplit();
-});
 
 function renderStems() {
   const list = $("#stemList");
