@@ -2,12 +2,10 @@
 # In the repo: Settings → Pages → Source: "GitHub Actions". The site URL appears in the run summary.
 name: Publish web version
 
-# Paused until launch: the site is switched off while StemSiege is private.
-# To publish again, put these lines back under "on:":
-#   push:
-#     branches: [main]
-#     paths: ["app/**", ".github/workflows/pages.yml"]
 on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 concurrency:
