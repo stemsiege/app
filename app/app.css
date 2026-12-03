@@ -170,8 +170,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
 .bounce-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 
 /* ---------- SPLIT ---------- */
-.cartridge { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 12px; background: var(--panel); cursor: pointer; margin: 3px 3px 16px;
-  background-image: repeating-linear-gradient(45deg, transparent 0 8px, rgba(255,143,58,.045) 8px 16px); }
+.cartridge { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 12px; background: var(--panel); cursor: pointer; margin: 3px 3px 16px; }
 .cartridge:hover, .cartridge.over { box-shadow: 0 calc(-1*var(--px)) 0 0 var(--accent), 0 var(--px) 0 0 var(--accent), calc(-1*var(--px)) 0 0 0 var(--accent), var(--px) 0 0 0 var(--accent); }
 .cart-icon svg { width: 40px; height: 40px; }
 .cart-title { font: 16px "Pix"; color: var(--accent); }
