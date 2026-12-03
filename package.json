@@ -71,7 +71,8 @@
       ],
       "category": "Audio",
       "icon": "build/icon.png"
-    }
+    },
+    "afterPack": "build/adhoc-sign.js"
   },
   "homepage": "https://github.com/stemsiege/app"
 }
