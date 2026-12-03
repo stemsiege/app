@@ -1,14 +1,12 @@
-// Settings (plugin): sound effects, scanlines, loading screen
+// Settings (plugin): sound effects, loading screen
 (async function initSettings() {
-  const st = await chrome.storage.local.get(["sfxOn", "crtOn", "showLoader"]);
+  const st = await chrome.storage.local.get(["sfxOn", "showLoader"]);
   $("#sfxOn").checked = !!st.sfxOn;
-  $("#crtOn").checked = st.crtOn ?? true;
   $("#showLoader").checked = st.showLoader ?? true;
 })();
 $("#saveSettings").addEventListener("click", async () => {
-  await chrome.storage.local.set({ sfxOn: $("#sfxOn").checked, crtOn: $("#crtOn").checked, showLoader: $("#showLoader").checked });
+  await chrome.storage.local.set({ sfxOn: $("#sfxOn").checked, showLoader: $("#showLoader").checked });
   sfxOn = $("#sfxOn").checked;
-  document.body.classList.toggle("no-crt", !$("#crtOn").checked);
   setStatus($("#setStatus"), "Saved ✓", "ok");
 });
 

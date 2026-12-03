@@ -252,9 +252,8 @@ function encodeWav16(channels, sampleRate) {
 // ---------- Init ----------
 renderIcons();
 (async () => {
-  const st = await chrome.storage.local.get(["sfxOn", "crtOn"]);
+  const st = await chrome.storage.local.get(["sfxOn"]);
   sfxOn = !!st.sfxOn;
-  document.body.classList.toggle("no-crt", st.crtOn === false);
   await loadLibrary();
   lastLevel = updateHud();
 })();

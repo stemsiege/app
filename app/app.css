@@ -35,11 +35,6 @@ button { cursor: pointer; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 
-/* CRT scanlines */
-.crt { pointer-events: none; position: fixed; inset: 0; z-index: 100;
-  background: repeating-linear-gradient(to bottom, rgba(255,143,58,.02) 0 1px, transparent 1px 3px);
-  mix-blend-mode: screen; }
-body.no-crt .crt { display: none; }
 
 /* pixel-notched outline helper */
 .pxbox, .panel, .post, .item, .btn, .chip, .search input, .libbar input, select, input[type=number], input[type=text], input[type=password], textarea, .cartridge, .pbar, .grid {
