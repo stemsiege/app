@@ -65,6 +65,7 @@ async function runQuickSplit(note = "") {
       worker.terminate();
       splitResult = { out: m.out, peaks: m.peaks, sr, name };
       setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(1)}s · 4 STEMS UNLOCKED${note}`, "ok");
+      window.gainXP?.("split", { label: "SONG SPLIT" });
       sfx("get");
       renderStems();
     } else if (m.type === "error") {
@@ -164,6 +165,7 @@ async function runAiSplit() {
     splitResult = { out, peaks, sr, name };
     $("#splitBar").style.width = "100%";
     setStatus($("#splitMsg"), `DONE IN ${((performance.now() - t0) / 1000).toFixed(0)}s · 4 STEMS UNLOCKED`, "ok");
+    window.gainXP?.("split", { label: "SONG SPLIT" });
     sfx("get");
     renderStems();
   } catch (err) {

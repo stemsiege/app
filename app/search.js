@@ -200,6 +200,7 @@ async function runSearch(force = true) {
   renderCards(false);
   saveCache();
   autoFillSoon();
+  window.gainXP?.("search");
 }
 
 // LOAD MORE: the next page from the web and from Reddit.

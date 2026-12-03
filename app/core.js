@@ -122,26 +122,10 @@ async function addToLibrary(entry) {
   lib.unshift(entry);
   await chrome.storage.local.set({ library: lib.slice(0, 2000) });
 }
-function updateHud() {
-  const count = (k) => library.filter((x) => (x.kind || "loot") === k).length;
-  const loot = count("loot"), stems = count("stem"), midi = count("midi");
-  $("#hudLoot").textContent = loot;
-  $("#hudStems").textContent = stems;
-  $("#hudMidi").textContent = midi;
-  const xp = loot * 25 + stems * 10 + midi * 10;
-  const lvl = Math.floor(Math.sqrt(xp / 40)) + 1;
-  const cur = 40 * (lvl - 1) ** 2, next = 40 * lvl ** 2;
-  $("#hudLvl").textContent = "LV" + lvl;
-  $("#hudXpBar em").style.width = Math.min(100, ((xp - cur) / (next - cur)) * 100) + "%";
-  return lvl;
-}
-let lastLevel = null;
+function updateHud() {} // XP, levels and achievements live in game.js
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.library) {
     library = changes.library.newValue || [];
-    const lvl = updateHud();
-    if (lastLevel && lvl > lastLevel) toast("LEVEL UP!", `You reached LV${lvl}. Keep digging.`);
-    lastLevel = lvl;
     tabHooks.libraryChanged?.();
   }
 });
@@ -255,6 +239,5 @@ renderIcons();
   const st = await chrome.storage.local.get(["sfxOn"]);
   sfxOn = !!st.sfxOn;
   await loadLibrary();
-  lastLevel = updateHud();
 })();
 document.addEventListener("click", (e) => { if (e.target.closest(".btn, .chip, .step")) sfx("click"); }, true);

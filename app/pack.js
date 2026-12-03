@@ -152,6 +152,7 @@ async function openPackFiles(files, label, opts = {}) {
     return;
   }
   sfx("get");
+  window.gainXP?.("pack", { label: "PACK OPENED" });
   renderPackInfo();
   renderTypeChips();
   $("#packTools").classList.remove("hidden");
