@@ -29,8 +29,54 @@
       const res = await call("downloadUpdate");
       if (res.error) { btn.disabled = false; btn.textContent = "⬇ TRY AGAIN"; setStatus(status, res.error, "err"); return; }
       btn.textContent = "✓ DOWNLOADED";
-      setStatus(status, "The installer is open. Drag StemSiege into Applications, then reopen it.", "ok");
+      setStatus(status, "The installer is open. Follow the steps in the box.", "ok");
+      showInstallBox(r.latest, res.file);
     });
+  }
+
+  // Shown once the update has downloaded: how to install it, then StemSiege closes.
+  function showInstallBox(version, file) {
+    const ua = navigator.userAgent;
+    const os = /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "win" : "linux";
+    const fileName = String(file || "").split(/[\\/]/).pop();
+    const steps = {
+      mac: [
+        `The StemSiege installer window has opened. (If not, open <b>${esc(fileName || "the StemSiege .dmg")}</b> in your Downloads folder.)`,
+        "Drag the <b>StemSiege</b> icon onto the <b>Applications</b> folder in that window.",
+        "When your Mac asks, choose <b>Replace</b>.",
+        "Open StemSiege from <b>Applications</b> (or Launchpad), not from the installer window.",
+      ],
+      win: [
+        `The StemSiege installer has started. (If not, run <b>${esc(fileName || "the StemSiege Setup .exe")}</b> from your Downloads folder.)`,
+        "Click through the installer. It replaces the old version.",
+        "Open StemSiege from the Start menu.",
+      ],
+      linux: [
+        `Your new StemSiege file is in Downloads: <b>${esc(fileName || "the .AppImage")}</b>.`,
+        "Replace your old StemSiege file with it (or install the .deb).",
+        "Open the new one.",
+      ],
+    }[os];
+    $("#updModal")?.remove();
+    const d = document.createElement("div");
+    d.id = "updModal";
+    d.className = "tipmodal";
+    d.setAttribute("role", "dialog");
+    d.setAttribute("aria-modal", "true");
+    d.setAttribute("aria-labelledby", "updModalTitle");
+    d.innerHTML = `
+      <div class="tipbox panel">
+        <h3 id="updModalTitle">STEMSIEGE v${esc(version)} IS READY TO INSTALL</h3>
+        <p><b>StemSiege will close when you close this box</b>, so the new version can replace it. Your stash, packs and settings are kept.</p>
+        <ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>
+        <p class="small"><b>Check it worked:</b> open ⚙ → UPDATES. It should say <b>You have StemSiege v${esc(version)}</b>. If it still shows the old version, you've opened an old copy: quit it and open the one in Applications.</p>
+        <button class="btn" id="updClose">GOT IT, CLOSE STEMSIEGE</button>
+      </div>`;
+    document.body.appendChild(d);
+    const close = () => { d.remove(); call("quitForUpdate"); };
+    $("#updClose", d).onclick = close;
+    $("#updClose", d).focus();
+    d.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   }
 
   window.__nativeOn?.("updateProgress", ({ got, total }) => {

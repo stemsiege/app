@@ -1,8 +1,6 @@
 **New in this version**
 
-- DIG now opens on **SEARCH ONLINE**, its first tab, and starts searching straight away. OPEN A PACK and MY DOWNLOADS are next to it.
-- Fixed: on the website, the page couldn't scroll after a search (Google's search box was switching scrolling off).
-
-Also in 0.12: DIG focuses on your newest pack, packs live in Music/StemSiege/Packs, and STASH → PACKS lists every pack you've grabbed or opened.
+- New loading screen: LOADING... on a dark stone wall, torches flickering either side and pixel bats flying around it.
+- Updating is clearer: once an update has downloaded, a box explains exactly how to install it and how to check it worked. StemSiege closes when you close the box, so the new version can replace it.
 
 **Installing on Mac:** use ⚙ → CHECK FOR UPDATES, or download the arm64 .dmg and drag StemSiege into Applications.

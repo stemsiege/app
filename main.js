@@ -359,3 +359,5 @@ handle("folderAudio", async (p) => {
   return walkAudio(p, p).sort((a, b) => a.relPath.localeCompare(b.relPath));
 });
 handle("openDownloads", async () => { shell.openPath(downloadsDir()); return true; });
+// After an update has downloaded: close StemSiege so the new version can replace it.
+handle("quitForUpdate", async () => { setTimeout(() => app.quit(), 150); return true; });
