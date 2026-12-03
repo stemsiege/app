@@ -1,9 +1,9 @@
 // SPLIT — stem splitter UI
 const STEMS = [
-  { id: "vocals", label: "VOCALS", icon: "mic", color: "#e8445a" },
-  { id: "drums", label: "DRUMS", icon: "drum", color: "#ff8f3a" },
-  { id: "bass", label: "BASS", icon: "wave", color: "#6cc4b8" },
-  { id: "other", label: "SYNTHS", icon: "keys", color: "#ffd166" },
+  { id: "vocals", label: "VOCALS", icon: "mic", color: "#ff3355" },
+  { id: "drums", label: "DRUMS", icon: "drum", color: "#ff7d1f" },
+  { id: "bass", label: "BASS", icon: "wave", color: "#45ff8f" },
+  { id: "other", label: "SYNTHS", icon: "keys", color: "#ffe03a" },
 ];
 const MAX_SECONDS = 360;
 let splitAudio = null;   // { L, R, sr, name, duration }
@@ -124,11 +124,11 @@ function drawStemWave(id, progress) {
   const g = cv.getContext("2d");
   const pk = splitResult.peaks[id], color = STEMS.find((s) => s.id === id).color;
   const W = cv.width, Hh = cv.height, bw = W / pk.length;
-  g.fillStyle = "#120e0b"; g.fillRect(0, 0, W, Hh);
+  g.fillStyle = "#000000"; g.fillRect(0, 0, W, Hh);
   const max = Math.max(0.05, ...pk);
   for (let i = 0; i < pk.length; i++) {
     const h = Math.max(2, Math.round(((pk[i] / max) * (Hh - 4)) / 4) * 4); // quantised = blocky
-    g.fillStyle = i / pk.length < progress ? "#fff4e2" : color;
+    g.fillStyle = i / pk.length < progress ? "#fbf7ec" : color;
     g.fillRect(Math.floor(i * bw), (Hh - h) / 2, Math.max(1, Math.floor(bw) - 1), h);
   }
 }

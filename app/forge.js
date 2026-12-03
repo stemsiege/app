@@ -1,6 +1,6 @@
 // FORGE — drum + synth MIDI generator with preview and drag-out
 const KEY_PC = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
-const PART_COLORS = { chords: "#ff8f3a", bass: "#6cc4b8", arp: "#ffd166", melody: "#e8445a" };
+const PART_COLORS = { chords: "#ff7d1f", bass: "#45ff8f", arp: "#ffe03a", melody: "#ff3355" };
 
 let drumPat = null;
 let synth = { prog: [], parts: {}, muted: new Set() };
@@ -323,9 +323,9 @@ function drawRoll(id, progress = -1) {
   if (!cv) return;
   const g = cv.getContext("2d"), W = cv.width, Hh = cv.height;
   const notes = synth.parts[id] || [];
-  g.fillStyle = "#120e0b"; g.fillRect(0, 0, W, Hh);
+  g.fillStyle = "#000000"; g.fillRect(0, 0, W, Hh);
   const beats = synthBars() * 4;
-  g.fillStyle = "#211912";
+  g.fillStyle = "#161714";
   for (let b = 0; b <= beats; b += 4) g.fillRect(Math.floor((b / beats) * W), 0, 2, Hh);
   if (!notes.length) return;
   const lo = Math.min(...notes.map((n) => n.n)) - 1, hi = Math.max(...notes.map((n) => n.n)) + 1;
@@ -336,7 +336,7 @@ function drawRoll(id, progress = -1) {
     const y = Hh - (n.n - lo + 1) * rowH;
     g.fillRect(x, y, w, rowH - 1);
   }
-  if (progress >= 0) { g.fillStyle = "#fff4e2"; g.fillRect(Math.floor((progress % 1) * W), 0, 2, Hh); }
+  if (progress >= 0) { g.fillStyle = "#fbf7ec"; g.fillRect(Math.floor((progress % 1) * W), 0, 2, Hh); }
 }
 function drawAllRolls(progress = -1) { SYNTH_PARTS.forEach((p) => drawRoll(p.id, progress)); }
 

@@ -30,7 +30,7 @@
       sp: (near ? 0.75 : 0.5) * (0.8 + Math.random() * 0.5) * (k % 2 ? 1 : -1),
       rx: near ? 74 + Math.random() * 14 : 52 + Math.random() * 26, ry: near ? 34 + Math.random() * 8 : 22 + Math.random() * 14,
       bob: Math.random() * 6, flap: Math.random() * 10, rate: near ? 8 : 6 + Math.random() * 4,
-      col: near ? "#8c8076" : "#40362e", s: near ? 2 : 1,
+      col: near ? "#85857d" : "#2f312d", s: near ? 2 : 1,
     };
   }).sort((a, b) => a.s - b.s); // far ones drawn first
 
@@ -38,12 +38,12 @@
   const wall = document.createElement("canvas"); wall.width = W; wall.height = H;
   (() => {
     const w = wall.getContext("2d");
-    w.fillStyle = "#0b0807"; w.fillRect(0, 0, W, H);
+    w.fillStyle = "#000000"; w.fillRect(0, 0, W, H);
     for (let row = 0; row < H / 8; row++) {
       const off = row % 2 ? 0 : 8;
       for (let x = -16 + off; x < W; x += 16) {
         const shade = 10 + Math.floor(Math.random() * 7);
-        w.fillStyle = `rgb(${shade + 8},${shade + 4},${shade})`;
+        w.fillStyle = `rgb(${shade + 1},${shade + 2},${shade})`;
         w.fillRect(x + 1, row * 8 + 1, 14, 6);
       }
     }
@@ -61,9 +61,9 @@
   function drawTorch(x, t, seed) {
     const y = TORCH.y;
     // sconce: bracket + cup + handle
-    ctx.fillStyle = "#3d3a36"; ctx.fillRect(x - 1, y + 6, 3, 14);
-    ctx.fillStyle = "#5c574f"; ctx.fillRect(x - 3, y + 4, 7, 3);
-    ctx.fillStyle = "#2a2724"; ctx.fillRect(x - 4, y + 18, 9, 2);
+    ctx.fillStyle = "#313230"; ctx.fillRect(x - 1, y + 6, 3, 14);
+    ctx.fillStyle = "#494a47"; ctx.fillRect(x - 3, y + 4, 7, 3);
+    ctx.fillStyle = "#212221"; ctx.fillRect(x - 4, y + 18, 9, 2);
     ctx.fillStyle = "#4a2c16"; ctx.fillRect(x - 2, y + 1, 5, 3);
     // flame: rows get narrower upward, flicker each frame
     const h = 13 + Math.round(Math.sin(t * 13 + seed) * 2 + Math.random() * 1.5);
