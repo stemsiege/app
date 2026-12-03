@@ -110,6 +110,27 @@ async function withRobotCheck(source, action, id) {
   return id === searchId ? results : [];
 }
 
+// One step on one source: a new search ("execute") or the next page ("next").
+// The website runs Google's box in the page; the desktop app asks its hidden https search window.
+async function doStep(s, action, { q, page }, id) {
+  if (DESKTOP) {
+    const r = await window.__nativeCall("cseRun", { cx: await engineId(), src: s.src, action, q, page });
+    if (r?.error) throw new Error(r.error);
+    return { results: r?.results || [], more: !!r?.more };
+  }
+  if (action === "execute") {
+    const results = await withRobotCheck(s, () => google.search.cse.element.getElement(s.gname).execute(q), id);
+    return { results, more: !!nextPageButton(s, 2) };
+  }
+  const el = nextPageButton(s, page);
+  if (!el) return { results: [], more: false };
+  const results = await withRobotCheck(s, () => el.click(), id);
+  return { results, more: !!nextPageButton(s, page + 1) };
+}
+window.__nativeOn?.("cseRobot", ({ on }) => {
+  if (on) setStatus($("#gStatus"), "Google wants a quick check: tick \"I'm not a robot\" in the window that just opened.", "err");
+});
+
 // ---------- Search state ----------
 function topic() { return [$("#gQuery").value.trim(), gCategory].filter(Boolean).join(" "); }
 function queryFor(src) {
@@ -156,18 +177,22 @@ async function runSearch(force = true) {
 
   setStatus(status, "Searching Google, Reddit and sample blogs…");
   $("#gCards").innerHTML = '<div class="gskel"></div><div class="gskel"></div><div class="gskel"></div>';
-  try { await loadCse(cx); }
-  catch (e) { setStatus(status, e.message + ". Check your connection and try again.", "err"); $("#gCards").innerHTML = ""; return; }
-
-  for (const s of SOURCES) {
+  try {
+    if (!DESKTOP) await loadCse(cx);
+    for (const s of SOURCES) {
+      if (id !== searchId) return;
+      const { results, more } = await doStep(s, "execute", { q: queryFor(s.src) }, id);
+      if (id !== searchId) return;
+      state.pages[s.src] = 1;
+      state.more[s.src] = more;
+      results.forEach((r) => addResult(state.seen, r, s.src));
+      renderCards(false);
+    }
+  } catch (e) {
     if (id !== searchId) return;
-    const q = queryFor(s.src);
-    const results = await withRobotCheck(s, () => google.search.cse.element.getElement(s.gname).execute(q), id);
-    if (id !== searchId) return;
-    state.pages[s.src] = 1;
-    state.more[s.src] = !!nextPageButton(s, 2);
-    results.forEach((r) => addResult(state.seen, r, s.src));
-    renderCards(false);
+    setStatus(status, (e.message || "Search failed") + ". Check your connection and try again.", "err");
+    if (!state.seen.size) $("#gCards").innerHTML = "";
+    return;
   }
   state.live = true;
   renderCards(false);
@@ -184,26 +209,26 @@ async function loadMore() {
   try {
     if (!state.live) {
       // Results came from the cache: re-run page 1 quietly so Google knows where we are.
-      await loadCse(await engineId());
+      if (!DESKTOP) await loadCse(await engineId());
       for (const s of SOURCES) {
-        const q = queryFor(s.src);
-        const r = await withRobotCheck(s, () => google.search.cse.element.getElement(s.gname).execute(q), id);
-        r.forEach((x) => addResult(state.seen, x, s.src));
+        const { results, more } = await doStep(s, "execute", { q: queryFor(s.src) }, id);
+        results.forEach((x) => addResult(state.seen, x, s.src));
         state.pages[s.src] = 1;
-        state.more[s.src] = !!nextPageButton(s, 2);
+        state.more[s.src] = more;
       }
       state.live = true;
     }
     for (const s of SOURCES) {
       if (id !== searchId) return;
       const next = state.pages[s.src] + 1;
-      const el = state.more[s.src] && next <= MAX_PAGES ? nextPageButton(s, next) : null;
-      if (!el) { state.more[s.src] = false; continue; }
-      const r = await withRobotCheck(s, () => el.click(), id);
+      if (!state.more[s.src] || next > MAX_PAGES) { state.more[s.src] = false; continue; }
+      const { results, more } = await doStep(s, "next", { page: next }, id);
       state.pages[s.src] = next;
-      state.more[s.src] = !!nextPageButton(s, next + 1);
-      r.forEach((x) => addResult(state.seen, x, s.src));
+      state.more[s.src] = more;
+      results.forEach((x) => addResult(state.seen, x, s.src));
     }
+  } catch (e) {
+    setStatus($("#gStatus"), (e.message || "Couldn't load more") + ". Try again.", "err");
   } finally {
     btn.disabled = false; btn.textContent = "LOAD MORE";
   }

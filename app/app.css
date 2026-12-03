@@ -462,3 +462,14 @@ nav.modes .beta { position: absolute; top: 2px; left: calc(50% + 12px); font: no
 .upd-new { color: var(--accent2, #3dffb0); }
 .upd-notes { color: var(--text); opacity: .85; margin-top: 6px; line-height: 1.6; max-height: 180px; overflow: auto; }
 #updBox .btn { align-self: flex-start; }
+
+/* ---- v14: SUPPORT tab ---- */
+.support-btn svg { color: #ff4f7b; }
+.support-btn.active svg, .support-btn:hover svg { filter: brightness(1.2); }
+.support-panel { text-align: center; padding: 22px 18px; }
+.support-panel p { max-width: 460px; margin: 8px auto; line-height: 1.6; }
+.support-heart { display: grid; place-items: center; margin-bottom: 6px; }
+.support-heart svg { width: 40px; height: 40px; color: #ff4f7b; animation: beat 1.2s steps(2) infinite; }
+@keyframes beat { 50% { transform: scale(1.12); } }
+#donateBtn.donate-btn { margin: 10px auto 4px; padding: 11px 18px; font-size: 13px; background: #ffc439; color: #111; }
+#donateBtn.donate-btn:hover { filter: brightness(1.05); }

@@ -13,3 +13,7 @@ $("#saveSettings").addEventListener("click", async () => {
 });
 
 setInterval(() => { const el = $("#connStatus"); if (el) el.textContent = window.__nativeStatus || "unknown"; }, 1000);
+
+// SUPPORT tab: open the PayPal donation page in the browser.
+const DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=CYABHWJ9RYG7S";
+$("#donateBtn")?.addEventListener("click", () => chrome.tabs.create({ url: DONATE_URL }));

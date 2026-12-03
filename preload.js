@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld("__nativeCall", (name, ...args) => {
 });
 // Progress events from the desktop side (e.g. GRAB downloads)
 contextBridge.exposeInMainWorld("__nativeOn", (channel, cb) => {
-  if (channel !== "grabProgress" && channel !== "updateProgress") return;
+  if (!["grabProgress", "updateProgress", "cseRobot"].includes(channel)) return;
   ipcRenderer.on(channel, (_e, data) => cb(data));
 });
 contextBridge.exposeInMainWorld("STEMSIEGE_DESKTOP", true);

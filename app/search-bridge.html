@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>StemSiege search</title>
+<meta name="robots" content="noindex" />
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; margin: 16px; color: #111; }
+  .note { background: #fff4d6; border: 1px solid #f0c040; padding: 10px 12px; margin-bottom: 12px; }
+  .gsc-adBlock { display: none !important; }
+</style>
+</head>
+<body>
+<!-- Used by the StemSiege desktop app: Google's search box needs a normal https page to run in.
+     The desktop app opens this page hidden and asks it for results; it only appears if Google
+     wants an "I'm not a robot" tick. -->
+<div class="note">Google wants a quick check. Tick <b>"I'm not a robot"</b> below and StemSiege will carry on by itself.</div>
+<div id="ssweb"></div>
+<div id="ssreddit"></div>
+<script>
+(() => {
+  const cx = new URLSearchParams(location.search).get("cx") || "c31e667e7a3614c17";
+  const waiting = {};
+  let ready;
+  const loaded = new Promise((r) => (ready = r));
+  window.__gcse = {
+    parsetags: "explicit",
+    searchCallbacks: { web: { ready: (gname, _q, _p, results) => { const w = waiting[gname]; if (w) { delete waiting[gname]; w(results || []); } } } },
+    initializationCallback: () => {
+      for (const g of ["ssweb", "ssreddit"]) {
+        google.search.cse.element.render({ div: g, tag: "searchresults-only", gname: g,
+          attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: "filtered_cse" } });
+      }
+      ready();
+    },
+  };
+  const s = document.createElement("script");
+  s.src = "https://cse.google.com/cse.js?cx=" + encodeURIComponent(cx);
+  document.head.appendChild(s);
+
+  const pageBtn = (g, n) => [...document.querySelectorAll(`#${g} .gsc-cursor-page`)].find((e) => e.textContent.trim() === String(n));
+  const robot = () => /not a robot/i.test(document.body.innerText.replace(/Tick "I'm not a robot"[^\n]*/, "")) || !!document.querySelector("iframe[src*='recaptcha']");
+
+  // ssRun({src: "web"|"reddit", action: "execute"|"next", q, page}) → {results, more}
+  window.ssRun = async ({ src, action, q, page }) => {
+    await loaded;
+    const g = src === "reddit" ? "ssreddit" : "ssweb";
+    let go;
+    if (action === "execute") go = () => google.search.cse.element.getElement(g).execute(q);
+    else { const b = pageBtn(g, page); if (!b) return { results: [], more: false }; go = () => b.click(); }
+    const results = await new Promise((resolve) => {
+      waiting[g] = (r) => { document.title = "OK"; resolve(r); };
+      go();
+      // If Google wants a robot check, tell the app to show this window and keep waiting (up to 5 min).
+      setTimeout(() => { if (waiting[g] && robot()) document.title = "ROBOT"; }, 6000);
+      const giveUp = () => { if (waiting[g]) { delete waiting[g]; resolve([]); } };
+      setTimeout(() => { if (!waiting[g]) return; if (robot()) { document.title = "ROBOT"; setTimeout(giveUp, 300000); } else giveUp(); }, 12000);
+    });
+    const lite = results.map((r) => ({ url: r.url, unescapedUrl: r.unescapedUrl, title: r.title, titleNoFormatting: r.titleNoFormatting, contentNoFormatting: r.contentNoFormatting }));
+    const cur = action === "execute" ? 1 : page;
+    return { results: lite, more: !!pageBtn(g, cur + 1) };
+  };
+})();
+</script>
+</body>
+</html>

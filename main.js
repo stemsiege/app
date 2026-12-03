@@ -256,3 +256,38 @@ handle("downloadUpdate", async () => {
     return { file: target };
   } catch (e) { return { error: e.message || String(e) }; }
 });
+
+// ---------- SEARCH ONLINE in the desktop app ----------
+// Google's search box won't run on the app's private stemsiege:// address, so searches run in a
+// hidden window showing StemSiege's own https page. It only appears if Google wants a robot tick.
+const BRIDGE_URL = "https://stemsiege.github.io/app/search-bridge.html";
+let bridge = null, bridgeLoading = null;
+function getBridge(cx) {
+  if (bridge && !bridge.isDestroyed()) return bridgeLoading;
+  bridge = new BrowserWindow({
+    width: 560, height: 680, show: false, title: "StemSiege · Google check", parent: win || undefined,
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  bridge.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  bridge.on("page-title-updated", (e, title) => {
+    e.preventDefault();
+    if (title === "ROBOT") { bridge.show(); bridge.focus(); win?.webContents.send("cseRobot", { on: true }); }
+    if (title === "OK" && bridge.isVisible()) { bridge.hide(); win?.webContents.send("cseRobot", { on: false }); }
+  });
+  bridge.on("close", (e) => { if (!app.isQuitting && win && !win.isDestroyed()) { e.preventDefault(); bridge.hide(); } }); // keep it for the next search
+  win?.once("closed", () => { if (bridge && !bridge.isDestroyed()) bridge.destroy(); bridge = null; });
+  bridgeLoading = bridge.loadURL(BRIDGE_URL + "?cx=" + encodeURIComponent(cx || ""));
+  return bridgeLoading;
+}
+app.on("before-quit", () => { app.isQuitting = true; });
+handle("cseRun", async (args) => {
+  try {
+    await getBridge(args.cx);
+    const { src, action, q, page } = args;
+    const job = JSON.stringify({ src, action, q, page });
+    return await bridge.webContents.executeJavaScript(`window.ssRun(${job})`, true);
+  } catch (e) {
+    bridge?.destroy(); bridge = null; // start fresh next time
+    return { error: e.message || String(e) };
+  }
+});
