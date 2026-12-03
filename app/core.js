@@ -27,6 +27,8 @@ function safeName(name, ext) {
 
 // ---------- Pixel icons (12×12 bitmaps, x = pixel) ----------
 const ICONS = {
+  // StemSiege logo (Torchlight): a skull wearing headphones
+  skull: ["................", "................", "....hhhhhhhh....", "..hh........hh..", ".h...ssssss...h.", ".h..ssssssss..h.", "h..ssssssssss..h", "h..ssssssssss..h", "hh.ssddssddss.hh", "hh.ssdessedss.hh", "hh.ssssddssss.hh", "hh..ssssssss..hh", "....ssssssss....", ".....s.ss.s.....", "................", "................"],
   heart: ["............","............","..xx....xx..",".xxxx..xxxx.","xxxxxxxxxxxx","xxxxxxxxxxxx","xxxxxxxxxxxx",".xxxxxxxxxx.","..xxxxxxxx..","...xxxxxx...","....xxxx....",".....xx....."],
   pkeys: ["............", "............", ".xxxxxxxxxx.", ".x.xx..xx.x.", ".x.xx..xx.x.", ".x.xx..xx.x.", ".x..x..x..x.", ".x..x..x..x.", ".x..x..x..x.", ".xxxxxxxxxx.", "............", "............"],
   pwave: ["............", "............", "...xx.......", "..x..x......", "..x..x......", ".x....x.....", ".....x....x.", "......x..x..", "......x..x..", ".......xx...", "............", "............"],
@@ -50,12 +52,18 @@ const ICONS = {
   star: [".....xx.....", ".....xx.....", "....xxxx....", "xxxxxxxxxxxx", ".xxxxxxxxxx.", "..xxxxxxxx..", "...xxxxxx...", "..xxx..xxx..", "..xx....xx..", ".xx......xx.", "............", "............"],
   zip: ["..xxxxxxx...", "..x..x..xx..", "..x.xx..xxx.", "..x..x....x.", "..x.xx....x.", "..x..x....x.", "..x.xx....x.", "..x.xxx...x.", "..x.x.x...x.", "..x.xxx...x.", "..xxxxxxxxx.", "............"],
 };
+// Pixel icons: "x" (and "h") draw in the current colour; "s" = bone, "e" = blood red, "d" = hollow dark (multi-colour marks).
+const ICON_FILL = { s: "var(--white)", e: "var(--hp)", d: "var(--bg)" };
 function iconSvg(name) {
   const rows = ICONS[name];
   if (!rows) return "";
+  const n = rows.length;
   let rects = "";
-  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "x") rects += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }));
-  return `<svg viewBox="0 0 12 12" fill="currentColor" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+  rows.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === ".") return;
+    rects += `<rect x="${x}" y="${y}" width="1" height="1"${ICON_FILL[c] ? ` fill="${ICON_FILL[c]}"` : ""}/>`;
+  }));
+  return `<svg viewBox="0 0 ${n} ${n}" fill="currentColor" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
 }
 function renderIcons(root = document) {
   $$("[data-icon]", root).forEach((el) => { if (!el.firstElementChild) el.innerHTML = iconSvg(el.dataset.icon); });
