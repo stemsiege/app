@@ -17,6 +17,7 @@
 <div class="note">Google wants a quick check. Tick <b>"I'm not a robot"</b> below and StemSiege will carry on by itself.</div>
 <div id="ssweb"></div>
 <div id="ssreddit"></div>
+<div id="ssdirect"></div>
 <script>
 (() => {
   const cx = new URLSearchParams(location.search).get("cx") || "c31e667e7a3614c17";
@@ -27,7 +28,7 @@
     parsetags: "explicit",
     searchCallbacks: { web: { ready: (gname, _q, _p, results) => { const w = waiting[gname]; if (w) { delete waiting[gname]; w(results || []); } } } },
     initializationCallback: () => {
-      for (const g of ["ssweb", "ssreddit"]) {
+      for (const g of ["ssweb", "ssreddit", "ssdirect"]) {
         google.search.cse.element.render({ div: g, tag: "searchresults-only", gname: g,
           attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: "filtered_cse" } });
       }
@@ -41,10 +42,10 @@
   const pageBtn = (g, n) => [...document.querySelectorAll(`#${g} .gsc-cursor-page`)].find((e) => e.textContent.trim() === String(n));
   const robot = () => /not a robot/i.test(document.body.innerText.replace(/Tick "I'm not a robot"[^\n]*/, "")) || !!document.querySelector("iframe[src*='recaptcha']");
 
-  // ssRun({src: "web"|"reddit", action: "execute"|"next", q, page}) → {results, more}
+  // ssRun({src: "web"|"reddit"|"direct", action: "execute"|"next", q, page}) → {results, more}
   window.ssRun = async ({ src, action, q, page }) => {
     await loaded;
-    const g = src === "reddit" ? "ssreddit" : "ssweb";
+    const g = src === "reddit" ? "ssreddit" : src === "direct" ? "ssdirect" : "ssweb";
     let go;
     if (action === "execute") go = () => google.search.cse.element.getElement(g).execute(q);
     else { const b = pageBtn(g, page); if (!b) return { results: [], more: false }; go = () => b.click(); }
