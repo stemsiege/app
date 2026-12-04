@@ -53,6 +53,7 @@
     u.searchParams.set("sort", $("#sSort").value);
     u.searchParams.set("fields", FIELDS);
     u.searchParams.set("page_size", PAGE);
+    u.searchParams.set("group_by_pack", "1"); // one result per pack, so one pack can't fill the list
     return u.toString();
   }
 
