@@ -3,7 +3,7 @@
 // Freesound API: https://freesound.org/docs/api/ (GET /apiv2/search/, token auth).
 (() => {
   // Your Freesound API key (freesound.org/apiv2/apply → "Client secret/Api key").
-  const FREESOUND_KEY = "";
+  const FREESOUND_KEY = "FhpV1Gv5YY53udrAKJYP1Hi3h7PFIHnnp1gwhDGK";
 
   const API = "https://freesound.org/apiv2/search/";
   const FIELDS = "id,name,tags,username,license,duration,previews,images,avg_rating,num_ratings,num_downloads,bpm,tonality";
