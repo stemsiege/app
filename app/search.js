@@ -13,7 +13,7 @@ const MAX_PAGES = 10; // Google gives up to 10 pages per search
 const DESKTOP = window.STEMSIEGE_MODE === "desktop";
 // Web version: the StemSiege page checker (a free Cloudflare Worker, see cloudflare/worker.js) reads result
 // pages for us, so the website gets real EASY DOWNLOAD labels too. Empty = not set up: the web version guesses.
-const CHECK_API = "";
+const CHECK_API = "https://stemsiege-check.hellostemsiege.workers.dev";
 const CAN_CHECK = DESKTOP || !!CHECK_API;
 if (CAN_CHECK && !DESKTOP) document.querySelector(".gease-bar")?.classList.remove("only-desktop"); // the checker makes "Easy downloads only" work on the web
 
