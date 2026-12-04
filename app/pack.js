@@ -428,7 +428,7 @@ window.onNativeFiles = async ({ files = [], label = "" }) => {
 };
 
 // ---------- Recent downloads (~/Downloads zips) ----------
-// After you download a pack from SEARCH ONLINE, StemSiege focuses on that pack only:
+// After you download a pack from PACKS, StemSiege focuses on that pack only:
 // your other downloads are hidden until you ask for them.
 window.packFocus = null;
 let recentExpanded = false;

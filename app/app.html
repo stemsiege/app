@@ -47,9 +47,46 @@
     <!-- ================= DIG ================= -->
     <section id="tab-dig" class="tab active">
       <div class="subtabs" id="digTabs">
-        <button data-dig="search" class="active">SEARCH ONLINE</button>
+        <button data-dig="search" class="active">PACKS</button>
+        <button data-dig="sounds">SOUNDS</button>
         <button data-dig="opener">OPEN A PACK</button>
         <button data-dig="downloads">MY DOWNLOADS</button>
+      </div>
+      <!-- SOUNDS: single sounds from Freesound -->
+      <div id="dig-sounds" class="digpanel">
+        <form id="sForm" class="search" autocomplete="off">
+          <input id="sQuery" type="search" placeholder="Search sounds: dark 808, vinyl crackle, vocal chop…" aria-label="Search sounds" />
+          <button class="btn" type="submit">SEARCH</button>
+        </form>
+        <div class="chips" id="sChips">
+          <button class="chip on" type="button" data-q="kick">KICK</button>
+          <button class="chip" type="button" data-q="snare">SNARE</button>
+          <button class="chip" type="button" data-q="hi hat">HI-HAT</button>
+          <button class="chip" type="button" data-q="808">808</button>
+          <button class="chip" type="button" data-q="clap">CLAP</button>
+          <button class="chip" type="button" data-q="percussion">PERC</button>
+          <button class="chip" type="button" data-q="vocal">VOCAL</button>
+          <button class="chip" type="button" data-q="fx">FX</button>
+          <button class="chip" type="button" data-q="pad">PAD</button>
+          <button class="chip" type="button" data-q="bass">BASS</button>
+        </div>
+        <div class="sfilters">
+          <label>TYPE <select id="sType"><option value="">ANY</option><option value="oneshot">ONE-SHOTS</option><option value="loop">LOOPS</option></select></label>
+          <label>SORT <select id="sSort"><option value="score">BEST MATCH</option><option value="rating_desc">TOP RATED</option><option value="downloads_desc">MOST DOWNLOADED</option><option value="created_desc">NEWEST</option></select></label>
+          <label class="checkrow" title="Only CC0 (public domain) sounds: use them anywhere, no credit needed"><input type="checkbox" id="sFree" checked /> Royalty-free only</label>
+        </div>
+        <div id="sStatus" class="status"></div>
+        <div id="sCards" class="scards"></div>
+        <button id="sMore" class="btn ghost gmore hidden">LOAD MORE</button>
+        <div id="sSetup" class="panel hidden">
+          <h3>SOUNDS ISN'T CONNECTED YET</h3>
+          <p class="small">This needs StemSiege's Freesound API key. It'll be switched on shortly.</p>
+        </div>
+        <ul class="hint steps-list">
+          <li>Search over half a million free sounds from <b>Freesound</b>. Press ▶ or click the waveform to preview.</li>
+          <li><b>SAVE</b> puts the sound in your STASH as a WAV<span class="only-desktop">, ready to drag into your DAW</span><span class="only-web"> (and your Downloads folder)</span>.</li>
+          <li><b>Royalty-free only</b> shows CC0 sounds you can use anywhere with no credit. Untick it for more, but check each sound's licence (CC BY needs credit, BY-NC can't go in anything you sell).</li>
+        </ul>
       </div>
       <div id="dig-opener" class="digpanel">
         <label id="packDrop" class="cartridge">
@@ -75,7 +112,7 @@
           <li>RAR/7z aren't supported: unzip those first and choose the folder.</li>
         </ul>
       </div>
-      <!-- SEARCH ONLINE (Google) -->
+      <!-- PACKS: free sample packs via Google -->
       <div id="dig-downloads" class="digpanel">
         <div class="dl-bar">
           <input id="dlFilter" type="search" placeholder="Filter by name…" autocomplete="off" />
@@ -287,7 +324,7 @@
 
     <section id="tab-settings" class="tab">
       <div class="panel">
-        <h3>SEARCH ONLINE</h3>
+        <h3>PACKS SEARCH</h3>
         <label class="field">Google Programmable Search engine ID (optional)
           <input id="gcx" type="text" spellcheck="false" placeholder="e.g. 0123456789abcdef0" />
         </label>
@@ -319,7 +356,7 @@
       </div>
       <div class="panel only-desktop">
         <h3>PACKS</h3>
-        <label class="checkrow"><input type="checkbox" id="movePacks" checked /> Move packs I download from SEARCH ONLINE into Music/StemSiege/Packs</label>
+        <label class="checkrow"><input type="checkbox" id="movePacks" checked /> Move packs I download from PACKS into Music/StemSiege/Packs</label>
         <p class="muted small">Downloads gets cluttered and tidied up. Packs are safer in their own folder: add Music/StemSiege to <span data-daw="name">your DAW</span>'s browser once and every pack shows up there. GRAB always saves there.</p>
         <button id="openPacksFolder" class="btn ghost">📁 OPEN THE PACKS FOLDER</button>
       </div>
@@ -351,6 +388,7 @@
   <script src="settings.js"></script>
   <script src="packs.js"></script>
   <script src="search.js"></script>
+  <script src="sounds.js"></script>
   <script src="update.js"></script>
   <script src="downloads.js"></script>
   <script src="pack.js"></script>

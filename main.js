@@ -170,8 +170,8 @@ const grabbed = new Map(); // id -> link found by grabFind
 handle("grabFind", async (pageUrl) => {
   if (!/^https?:\/\//i.test(pageUrl)) return { error: "Not a web link." };
   try {
-    const links = await grabber.find(pageUrl);
-    return { links: links.map((l) => { const id = crypto.randomUUID(); grabbed.set(id, l); return { id, kind: l.kind, label: l.label }; }) };
+    const { links, pack } = await grabber.inspect(pageUrl);
+    return { pack, links: links.map((l) => { const id = crypto.randomUUID(); grabbed.set(id, l); return { id, kind: l.kind, label: l.label }; }) };
   } catch (e) { return { error: e.message || String(e) }; }
 });
 handle("grabDownload", async (id) => {
@@ -208,6 +208,20 @@ function pickAsset(assets) {
   if (process.platform === "win32") return by(/\.exe$/i);
   return by(/\.AppImage$/i) || by(/\.deb$/i);
 }
+
+// SOUNDS tab: talk to Freesound from here (no browser CORS limits). Only Freesound addresses are allowed.
+handle("freesound", async (url) => {
+  let u;
+  try { u = new URL(url); } catch { return { error: "Bad address." }; }
+  const api = u.hostname === "freesound.org" && u.pathname.startsWith("/apiv2/");
+  const cdn = /(^|\.)freesound\.org$/.test(u.hostname) && !api;
+  if (u.protocol !== "https:" || (!api && !cdn)) return { error: "Only Freesound addresses are allowed." };
+  try {
+    const r = await net.fetch(u.toString(), { headers: { "user-agent": "StemSiege/" + app.getVersion() } });
+    if (!r.ok) return { error: "Freesound answered " + r.status, status: r.status };
+    return api ? { json: await r.json() } : { buf: await r.arrayBuffer() };
+  } catch (e) { return { error: e.message || String(e) }; }
+});
 
 handle("appVersion", async () => app.getVersion());
 handle("checkUpdate", async () => {

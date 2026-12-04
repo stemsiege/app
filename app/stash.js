@@ -11,7 +11,7 @@ async function renderStashPacks(kind, f) {
   const packs = (await window.getRecentPacks()).filter((p) => !f || `${p.name} ${p.source}`.toLowerCase().includes(f));
   const list = kind === "pack" ? packs : packs.slice(0, 3);
   if (!list.length) {
-    box.innerHTML = kind === "pack" ? '<div class="empty">NO PACKS YET.<br>GRAB ONE IN DIG → SEARCH ONLINE,<br>OR OPEN ONE FROM MY DOWNLOADS.</div>' : "";
+    box.innerHTML = kind === "pack" ? '<div class="empty">NO PACKS YET.<br>GRAB ONE IN DIG → PACKS,<br>OR OPEN ONE FROM MY DOWNLOADS.</div>' : "";
     return;
   }
   box.innerHTML = `<div class="sp-head">${kind === "pack" ? "YOUR PACKS" : "RECENT PACKS"}${kind !== "pack" && packs.length > 3 ? ` <button class="linkish" id="spAll">SEE ALL ${packs.length}</button>` : ""}</div>`;

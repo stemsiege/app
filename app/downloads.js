@@ -76,7 +76,7 @@
     const q = $("#dlFilter").value.trim().toLowerCase();
     if (q || kind !== "all") showAll = true;
     const box = $("#dlList"), fbox = $("#dlFocus");
-    // Focus: the pack you just downloaded (from SEARCH ONLINE), else your latest pack.
+    // Focus: the pack you just downloaded (from PACKS), else your latest pack.
     const focus = window.packFocus;
     const focusItem = focus ? items.find((i) => i.path === focus.path) || { kind: "zip", ...focus } : items.find((i) => i.kind === "zip" || i.kind === "folder");
     if (!showAll && focusItem) {

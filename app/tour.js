@@ -9,11 +9,12 @@
   const makeSteps = () => { const D = window.dawName?.() || "your DAW", DROP = window.dawInfo?.().drop || "onto a track"; STEPS = [
     { title: "WELCOME TO STEMSIEGE", text: "Your free producer toolbox: find free sample packs, split any song into stems and make MIDI. This quick tour shows you around. It takes about a minute." },
     { target: 'nav.modes [data-tab="dig"]', tab: "dig", title: "DIG: FIND FREE SOUNDS", text: "DIG is where you find free sample packs and MIDI, and open the ones you've downloaded." },
-    { target: "#gForm", tab: "dig", dig: "search", title: "SEARCH ONLINE",
+    { target: "#gForm", tab: "dig", dig: "search", title: "PACKS",
       text: WEB
         ? "Type a genre or sound (like <b>drill</b> or <b>808</b>) or tap a filter. StemSiege searches Google, Reddit and sample blogs for free packs. Press OPEN ↗ to get one."
         : "Type a genre or sound (like <b>drill</b> or <b>808</b>) or tap a filter. StemSiege searches Google, Reddit and sample blogs for free packs. <b>EASY DOWNLOAD</b> packs come straight in with <b>⬇ GRAB</b>." },
     { target: '#digTabs [data-dig="opener"]', tab: "dig", dig: "opener", title: "OPEN A PACK", text: "Drop a pack's .zip here. No unzipping needed. Every sample gets a preview and a type tag (kick, snare, 808, loop…) so you can find the good ones fast, then SAVE them." },
+    { target: '#digTabs [data-dig="sounds"]', tab: "dig", title: "SOUNDS", text: "Want one sound, not a whole pack? Search over half a million free sounds, press ▶ to preview and SAVE the ones you like. <b>Royalty-free only</b> keeps it to sounds you can use anywhere." },
     { target: '#digTabs [data-dig="downloads"]', tab: "dig", dig: "downloads", title: "MY DOWNLOADS", text: "Your downloaded packs and samples in one place, newest first. After you download a pack from SEARCH ONLINE, it shows up here." },
     { target: 'nav.modes [data-tab="split"]', tab: "split", title: "SPLIT: STEMS FROM ANY SONG",
       text: "Drop in a song and StemSiege splits it into <b>vocals</b>, <b>drums</b>, <b>bass</b> and <b>synths</b>. Preview each one, then save it as a WAV. It all happens on your computer: nothing is uploaded." },

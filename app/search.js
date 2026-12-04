@@ -1,4 +1,4 @@
-// DIG → SEARCH ONLINE (beta): finds free sample packs with Google, inside the app.
+// DIG → PACKS (beta): finds free sample packs with Google, inside the app.
 // Two hidden Google search boxes run side by side: one for the web, one for Reddit. Each search
 // asks for "free sample pack", "free samples" and "free midi pack" (or your own words + "free"),
 // and LOAD MORE pulls the next page from both. Results are merged into one list of cards.
@@ -178,7 +178,7 @@ async function runSearch(force = true) {
   }
 
   setStatus(status, "Searching Google, Reddit and sample blogs…");
-  $("#gCards").innerHTML = '<div class="gskel"></div><div class="gskel"></div><div class="gskel"></div>';
+  $("#gCards").innerHTML = loadingHtml("LOADING PACKS");
   try {
     if (!DESKTOP) await loadCse(cx);
     for (const s of SOURCES) {
@@ -209,6 +209,7 @@ async function loadMore(auto = false) {
   const id = searchId;
   const btn = $("#gMore");
   btn.disabled = true; btn.textContent = auto ? "FINDING MORE…" : "LOADING…";
+  $("#gCards").insertAdjacentHTML("beforeend", `<div id="gMoreLoading">${loadingHtml(auto ? "FINDING MORE" : "LOADING MORE")}</div>`);
   const before = state.seen.size;
   try {
     if (!state.live) {
@@ -235,6 +236,7 @@ async function loadMore(auto = false) {
     setStatus($("#gStatus"), (e.message || "Couldn't load more") + ". Try again.", "err");
   } finally {
     btn.disabled = false; btn.textContent = "LOAD MORE";
+    $("#gMoreLoading")?.remove();
   }
   if (id !== searchId) return;
   renderCards(false, auto ? null : state.seen.size - before);
@@ -244,6 +246,7 @@ async function loadMore(auto = false) {
 // ---------- Results ----------
 // Keep only music-production results (drops things like cosmetics "free samples").
 const MUSIC = /loop|midi|drum|808|\bkit\b|producer|production|\bbeats?\b|vocal|synth|preset|\bwav\b|music|sounds?\b|\bdaw\b|ableton|fl studio|one.?shots?|serum|splice|hip.?hop|trap|drill|edm|techno|house|lo.?fi|jersey|r\/(drumkits|musicproduction|edmproduction|wearethemusicmakers|ableton|fl_studio|trapproduction|makinghiphop|letsmakemusicnow|samplepacks|audioengineering|synthesizers)/i;
+const WEB_PACK_HINT = /drive\.google|dropbox\.com|mediafire|mega\.nz|wetransfer|we\.tl|gofile|pixeldrain|gumroad\.com|payhip|\.zip\b/i;
 const BLOCK = /youtube\.com|tiktok\.com|instagram\.com|facebook\.com|pinterest\./i;
 const keyOf = (url) => url.replace(/^https?:\/\/(www\.|old\.|new\.)?/, "").replace(/\/$/, "").toLowerCase();
 
@@ -269,6 +272,9 @@ function addResult(seen, r, src) {
     snippet, date, when,
     source: isReddit ? (sub ? "r/" + sub : "REDDIT") : host,
     reddit: isReddit,
+    // Reddit posts only show once we know a pack link is shared in the post or its comments.
+    // Desktop checks the post; the web version can only go by Google's snippet.
+    pack: isReddit ? (DESKTOP ? undefined : WEB_PACK_HINT.test(text)) : true,
     midi: /\bmidi\b/i.test(text),
     zip: /\.zip(\?|$)/i.test(url),
     hits: 1,
@@ -292,7 +298,7 @@ function easeOf(it) {
   if (it.ease) return it.ease;
   if (!DESKTOP) return (it.ease = guessEase(it));
   const c = easeCache[it.url];
-  if (c && Date.now() - c.at < EASE_TTL) return (it.ease = c.ease);
+  if (c && Date.now() - c.at < EASE_TTL) { if (it.reddit) it.pack = c.pack ?? c.ease === "easy"; return (it.ease = c.ease); }
   return null; // still checking
 }
 function easeTag(ease) {
@@ -318,17 +324,17 @@ function pumpProbes() {
     if (it.reddit && probingReddit >= 1) { i++; continue; }
     probeQueue.splice(i, 1);
     it.probing = true; probing++; if (it.reddit) probingReddit++;
-    const finish = (ease, links, ttl) => {
-      easeCache[it.url] = { ease, at: Date.now() - (EASE_TTL - ttl) };
+    const finish = (ease, links, ttl, pack) => {
+      easeCache[it.url] = { ease, pack, at: Date.now() - (EASE_TTL - ttl) };
       chrome.storage.local.set({ gease: easeCache });
       const same = [it, ...(state ? [...state.seen.values()].filter((x) => x.url === it.url && x !== it) : [])];
-      same.forEach((x) => { x.ease = ease; x.links = links; });
-      updateEase(it);
+      same.forEach((x) => { x.ease = ease; x.links = links; if (x.reddit) x.pack = pack; });
+      if (it.reddit) redditVerdictSoon(); else updateEase(it);
     };
     window.__nativeCall("grabFind", it.url)
       .then((res) => {
-        if (res && res.links && res.links.length) return finish("easy", res.links, EASE_TTL);
-        if (res && !res.error) return finish("extra", [], EASE_TTL);
+        if (res && res.links && res.links.length) return finish("easy", res.links, EASE_TTL, true);
+        if (res && !res.error) return finish("extra", [], EASE_TTL, !!res.pack);
         throw new Error(res?.error || "no answer");
       })
       .catch(() => {
@@ -336,7 +342,7 @@ function pumpProbes() {
         if (it.tries <= RETRY_MS.length) {
           it.retryAt = Date.now() + RETRY_MS[it.tries - 1];
           setTimeout(() => { it.retryAt = 0; probeQueue.push(it); pumpProbes(); }, RETRY_MS[it.tries - 1]);
-        } else finish("extra", [], 15 * 60 * 1000);
+        } else finish("extra", [], 15 * 60 * 1000, false);
       })
       .finally(() => { it.probing = false; probing--; if (it.reddit) probingReddit--; pumpProbes(); autoFillSoon(); });
   }
@@ -348,7 +354,7 @@ function pumpProbes() {
 const EASY_TARGET = 15;
 let autoRounds = 0, autoTimer = 0, autoBusy = false;
 function easyCount() { return state ? [...state.seen.values()].filter((i) => i.ease === "easy").length : 0; }
-function stillChecking() { return state ? [...state.seen.values()].some((i) => !i.ease) : false; }
+function stillChecking() { return state ? [...state.seen.values()].some((i) => !i.ease && !i.reddit) : false; }
 function autoFillSoon(delay = 1800) {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(autoFill, delay);
@@ -364,6 +370,12 @@ async function autoFill() {
   if (!DESKTOP) autoFillSoon();
 }
 
+let redditTimer = 0;
+function redditVerdictSoon() {
+  clearTimeout(redditTimer);
+  redditTimer = setTimeout(() => state && renderCards(false), 1200);
+}
+const shown = (i) => !i.reddit || i.pack === true;
 function updateEase(it) {
   const card = $$("#gCards .gcard").find((c) => c.dataset.url === it.url);
   if (!card) return;
@@ -372,7 +384,7 @@ function updateEase(it) {
   easeSummary();
 }
 function easeSummary() {
-  const all = [...state.seen.values()];
+  const all = [...state.seen.values()].filter(shown);
   const easy = all.filter((i) => i.ease === "easy").length, pending = all.filter((i) => !i.ease).length;
   $("#gEaseCount").textContent = pending ? `${easy} easy so far · checking ${pending}…` : `${easy} easy download${easy === 1 ? "" : "s"}`;
 }
@@ -389,18 +401,21 @@ function renderCards(cached, added = null) {
   const all = [...state.seen.values()];
   all.forEach(easeOf);
   const easyOnly = $("#gEasyOnly").checked;
-  const list = rank(all).filter((i) => !easyOnly || i.ease === "easy" || (DESKTOP && !i.ease));
+  const checkingReddit = all.filter((i) => i.reddit && i.pack === undefined).length;
+  const list = rank(all.filter(shown)).filter((i) => !easyOnly || i.ease === "easy" || (DESKTOP && !i.ease));
   const more = $("#gMore");
   const canMore = cached || state.more.web || state.more.reddit;
   more.classList.toggle("hidden", !list.length || !canMore);
   if (!list.length) {
-    box.innerHTML = "";
-    if (state.live) setStatus($("#gStatus"), "No free packs found for that. Try a broader word, or clear the filter.", "err");
+    box.innerHTML = checkingReddit ? loadingHtml("CHECKING POSTS") : "";
+    if (state.live && !checkingReddit) setStatus($("#gStatus"), "No free packs found for that. Try a broader word, or clear the filter.", "err");
+    queueProbes(all);
     return;
   }
   const reddit = list.filter((i) => i.reddit).length;
   const extra = added === null ? "" : added ? ` · ${added} new` : " · no new results on the next page";
-  setStatus($("#gStatus"), `${list.length} free pack pages found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}`, "ok");
+  const checking = checkingReddit ? ` · checking ${checkingReddit} Reddit post${checkingReddit === 1 ? "" : "s"} for pack links…` : "";
+  setStatus($("#gStatus"), `${list.length} free pack pages found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}${checking}`, "ok");
   box.innerHTML = list.map((i, n) => `
     <div class="gcard${i.reddit ? " reddit" : ""}${easyOnly && DESKTOP && !i.ease ? " hidden" : ""}" data-n="${n}" data-url="${esc(i.url)}">
       <div class="gcard-top">
@@ -425,7 +440,7 @@ function renderCards(cached, added = null) {
     if (DESKTOP) $(".ggrab", el).onclick = () => grab(it, el);
   });
   easeSummary();
-  queueProbes(list);
+  queueProbes(all);
 }
 
 // ---------- Watch Downloads after OPEN ↗ (desktop app) ----------
@@ -522,5 +537,5 @@ new MutationObserver(() => {
   if (document.body.classList.contains("gsc-overflow-hidden")) document.body.classList.remove("gsc-overflow-hidden");
 }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
-// SEARCH ONLINE is DIG's first tab and opens by default: start searching straight away.
+// PACKS is DIG's first tab and opens by default: start searching straight away.
 if ($("#dig-search").classList.contains("active")) setTimeout(openSearchTab, 0);

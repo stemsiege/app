@@ -1,6 +1,6 @@
 // Recent packs (desktop app): every pack you GRAB, download from a search, or open from your
 // downloads is remembered here, shown in STASH → PACKS and as the "latest pack" in DIG.
-// Packs downloaded from SEARCH ONLINE are moved into Music/StemSiege/Packs (⚙ setting, on by default).
+// Packs downloaded from PACKS are moved into Music/StemSiege/Packs (⚙ setting, on by default).
 (() => {
   const DESKTOP = window.STEMSIEGE_MODE === "desktop";
   const call = (n, ...a) => window.__nativeCall(n, ...a);

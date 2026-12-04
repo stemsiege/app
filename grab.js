@@ -52,6 +52,18 @@ function classify(url) {
   return null;
 }
 
+// Any link to where packs are shared (even ones GRAB can't fetch itself, like folders or mega).
+const PACK_HOST = /^(?:[\w-]+\.)*(?:drive\.google\.com|docs\.google\.com|drive\.usercontent\.google\.com|dropbox\.com|dropboxusercontent\.com|db\.tt|mediafire\.com|mega\.nz|mega\.io|we\.tl|wetransfer\.com|gofile\.io|pixeldrain\.com|1drv\.ms|onedrive\.live\.com|box\.com|gumroad\.com|payhip\.com|ko-fi\.com|bandcamp\.com|sellfy\.com|krakenfiles\.com|workupload\.com|filetransfer\.io|terabox\.com)$/i;
+function hasPackLink(text, base) {
+  return extractUrls(text, base).some((url) => {
+    try {
+      const u = new URL(url);
+      if (/\.(zip|rar|7z)$/i.test(u.pathname)) return true;
+      return PACK_HOST.test(u.hostname) && u.pathname.length > 1;
+    } catch { return false; }
+  });
+}
+
 function findDownloads(text, base) {
   const seen = new Map();
   for (const url of extractUrls(text, base)) {
@@ -108,6 +120,20 @@ function makeGrabber({ fetch }) {
       }
     }
     return links.slice(0, 8);
+  }
+
+  // Like find(), and also says whether the page shares a pack link anywhere (used to vet Reddit posts).
+  async function inspect(url) {
+    const text = await pageText(url);
+    const pack = hasPackLink(text, url);
+    let links = findDownloads(text, url);
+    if (!links.length && !/reddit\.com/.test(url)) {
+      for (const sub of downloadPageLinks(text, url)) {
+        try { links = findDownloads(await pageText(sub), sub); } catch {}
+        if (links.length) break;
+      }
+    }
+    return { links: links.slice(0, 8), pack: pack || links.length > 0 };
   }
 
   async function resolve(link) {
@@ -177,7 +203,7 @@ function makeGrabber({ fetch }) {
     return target;
   }
 
-  return { find, download };
+  return { find, inspect, download };
 }
 
-module.exports = { makeGrabber, findDownloads, classify, extractUrls, downloadPageLinks };
+module.exports = { makeGrabber, findDownloads, classify, extractUrls, downloadPageLinks, hasPackLink };

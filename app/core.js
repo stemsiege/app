@@ -199,6 +199,12 @@ async function saveToStash(blob, folder, filename, meta = {}, { quiet = false } 
   }
 }
 
+// ---------- Animated "LOADING..." (DIG: packs and sounds) ----------
+function loadingHtml(label = "LOADING") {
+  const letters = [...label].map((c, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s">${c === " " ? "&nbsp;" : esc(c)}</i>`).join("");
+  return `<div class="ss-loading" role="status" aria-live="polite"><span class="ssl-word">${letters}</span><span class="ssl-dots"><i>.</i><i>.</i><i>.</i></span></div>`;
+}
+
 // ---------- WAV ----------
 function encodeWav16(channels, sampleRate) {
   const nCh = channels.length, len = channels[0].length;
