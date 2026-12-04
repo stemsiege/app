@@ -155,10 +155,14 @@ function queryFor(src) {
 let searchId = 0;
 let state = null; // { key, seen: Map, pages: {web, reddit}, more: {web, reddit}, live }
 
-function cacheKey() { return "gcache7:" + topic().toLowerCase(); }
+function cacheKey() { return "gcache8:" + topic().toLowerCase(); }
 function saveCache() {
   if (!state || !state.seen.size) return;
-  const items = [...state.seen.values()].map(({ probing, links, ...keep }) => keep);
+  // Guessed labels (LIKELY EASY) aren't kept when the checker is available, so a reopened search gets checked properly.
+  const items = [...state.seen.values()].map(({ probing, retryAt, tries, ...keep }) => {
+    if (CAN_CHECK && keep.ease === "likely") delete keep.ease;
+    return keep;
+  });
   chrome.storage.local.set({ [state.key]: { at: Date.now(), items, pages: state.pages } });
 }
 
