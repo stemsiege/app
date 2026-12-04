@@ -783,3 +783,7 @@ html.light .sp-wave { filter: grayscale(1) invert(1) brightness(.9); }
 .sp-tags span { font-size: 10px; padding: 1px 5px; color: var(--muted); background: var(--panel2); }
 .sp-save { align-self: center; }
 @media (max-width: 420px) { .sp-tags { display: none; } }
+
+.gease.likely { color: var(--coin); box-shadow: 0 0 0 1px var(--coin); }
+.ease-likely { color: var(--coin); }
+.gdl { text-decoration: none; }

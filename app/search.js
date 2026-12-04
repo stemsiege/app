@@ -11,6 +11,11 @@ const EXCLUDE = "-site:youtube.com -site:tiktok.com -site:instagram.com -site:fa
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_PAGES = 10; // Google gives up to 10 pages per search
 const DESKTOP = window.STEMSIEGE_MODE === "desktop";
+// Web version: the StemSiege page checker (a free Cloudflare Worker, see cloudflare/worker.js) reads result
+// pages for us, so the website gets real EASY DOWNLOAD labels too. Empty = not set up: the web version guesses.
+const CHECK_API = "";
+const CAN_CHECK = DESKTOP || !!CHECK_API;
+if (CAN_CHECK && !DESKTOP) document.querySelector(".gease-bar")?.classList.remove("only-desktop"); // the checker makes "Easy downloads only" work on the web
 
 // ---------- DIG sub-tabs ----------
 $$("#digTabs button").forEach((b) => b.addEventListener("click", () => {
@@ -36,12 +41,12 @@ async function engineId() {
 
 // ---------- Google Programmable Search Element ----------
 // Rendered into hidden boxes so Google keeps track of pages for us; we read the results and draw our own cards.
-// "direct" (desktop app) looks for pages that link straight to Drive, Dropbox, Mediafire or a zip,
+// "direct" looks for pages that link straight to Drive, Dropbox, Mediafire or a zip,
 // so there are more EASY DOWNLOADs to show.
 const SOURCES = [
   { src: "web", gname: "ssweb", div: "gEngineWeb" },
   { src: "reddit", gname: "ssreddit", div: "gEngineReddit" },
-  ...(window.STEMSIEGE_MODE === "desktop" ? [{ src: "direct", gname: "ssdirect", div: "gEngineDirect" }] : []),
+  { src: "direct", gname: "ssdirect", div: "gEngineDirect" },
 ];
 const anyMore = () => SOURCES.some((s) => state.more[s.src]);
 const waiting = {}; // gname -> resolve(results)
@@ -252,7 +257,7 @@ async function loadMore(auto = false) {
 // ---------- Results ----------
 // Keep only music-production results (drops things like cosmetics "free samples").
 const MUSIC = /loop|midi|drum|808|\bkit\b|producer|production|\bbeats?\b|vocal|synth|preset|\bwav\b|music|sounds?\b|\bdaw\b|ableton|fl studio|one.?shots?|serum|splice|hip.?hop|trap|drill|edm|techno|house|lo.?fi|jersey|r\/(drumkits|musicproduction|edmproduction|wearethemusicmakers|ableton|fl_studio|trapproduction|makinghiphop|letsmakemusicnow|samplepacks|audioengineering|synthesizers)/i;
-const WEB_PACK_HINT = /drive\.google|dropbox\.com|mediafire|mega\.nz|wetransfer|we\.tl|gofile|pixeldrain|gumroad\.com|payhip|\.zip\b/i;
+const WEB_PACK_HINT = /drive\.google|google drive|dropbox|mediafire|mega\.nz|\bmega link|wetransfer|we\.tl|gofile|pixeldrain|gumroad|payhip|\.zip\b|direct download|download link/i;
 const BLOCK = /youtube\.com|tiktok\.com|instagram\.com|facebook\.com|pinterest\./i;
 const keyOf = (url) => url.replace(/^https?:\/\/(www\.|old\.|new\.)?/, "").replace(/\/$/, "").toLowerCase();
 
@@ -281,7 +286,7 @@ function addResult(seen, r, src) {
     src,
     // Reddit posts only show once we know a pack link is shared in the post or its comments.
     // Desktop checks the post; the web version can only go by Google's snippet.
-    pack: isReddit ? (DESKTOP ? undefined : WEB_PACK_HINT.test(text)) : true,
+    pack: isReddit ? (CAN_CHECK ? undefined : WEB_PACK_HINT.test(text)) : true,
     midi: /\bmidi\b/i.test(text),
     zip: /\.zip(\?|$)/i.test(url),
     hits: 1,
@@ -299,11 +304,12 @@ const EASE_TTL = 24 * 60 * 60 * 1000;
 let easeCache = {};
 chrome.storage.local.get("gease").then(({ gease }) => { easeCache = gease || {}; });
 function guessEase(it) {
-  return it.zip || DIRECT_HOSTS.test(it.host) ? "easy" : "extra";
+  if (it.zip || DIRECT_HOSTS.test(it.host)) return "easy";
+  return WEB_PACK_HINT.test(`${it.title} ${it.snippet}`) ? "likely" : "extra";
 }
 function easeOf(it) {
   if (it.ease) return it.ease;
-  if (!DESKTOP) return (it.ease = guessEase(it));
+  if (!CAN_CHECK) return (it.ease = guessEase(it));
   const c = easeCache[it.url];
   if (c && Date.now() - c.at < EASE_TTL) { if (it.reddit) it.pack = c.pack ?? c.ease === "easy"; return (it.ease = c.ease); }
   return null; // still checking
@@ -311,11 +317,20 @@ function easeOf(it) {
 function easeTag(ease) {
   if (ease === "easy") return '<span class="gease easy" title="' + (DESKTOP ? "A direct download is on this page: GRAB brings the pack straight into StemSiege." : "Links straight to a downloadable file.") + '">EASY DOWNLOAD</span>';
   if (ease === "extra") return '<span class="gease extra" title="' + (DESKTOP ? "No direct download on this page: it needs an email, a follow, a checkout, a sign-in or a click through to another site." : "Open the page to find the download: it may need an email, a follow, a sign-in or another click.") + '">REQUIRES EXTRA STEPS</span>';
+  if (ease === "likely") return '<span class="gease likely" title="Google\'s preview mentions a Google Drive, Dropbox or Mediafire link, so there\'s probably a direct download on the page.">LIKELY EASY</span>';
   return '<span class="gease checking" title="Checking the page for a direct download…">CHECKING…</span>';
+}
+// Ask whether a result page has a direct download: the desktop app reads it itself, the website asks the checker.
+async function checkPage(url) {
+  if (DESKTOP) return window.__nativeCall("grabFind", url);
+  const r = await fetch(`${CHECK_API.replace(/\/$/, "")}/check?url=${encodeURIComponent(url)}`);
+  if (!r.ok) return { error: "checker " + r.status };
+  const d = await r.json();
+  return d.error ? { error: d.error } : { pack: d.pack, links: d.links || [] };
 }
 let probeQueue = [], probing = 0, probingReddit = 0;
 function queueProbes(list) {
-  if (!DESKTOP) return;
+  if (!CAN_CHECK) return;
   const want = new Set(probeQueue.map((i) => i.url));
   const busy = new Set([...want, ...(state ? [...state.seen.values()].filter((x) => x.probing).map((x) => x.url) : [])]);
   for (const it of list) if (!easeOf(it) && !it.probing && !it.retryAt && !busy.has(it.url)) { probeQueue.push(it); busy.add(it.url); }
@@ -341,7 +356,7 @@ function pumpProbes() {
       same.forEach((x) => { x.ease = ease; x.links = links; if (x.reddit) x.pack = pack; });
       if (it.reddit || ease === "easy") redditVerdictSoon(); else updateEase(it);
     };
-    window.__nativeCall("grabFind", it.url)
+    checkPage(it.url)
       .then((res) => {
         if (res && res.links && res.links.length) return finish("easy", res.links, EASE_TTL, true);
         if (res && !res.error) return finish("extra", [], EASE_TTL, !!res.pack);
@@ -372,14 +387,14 @@ function autoFillSoon(delay = 1800) {
 async function autoFill() {
   if (!state || !state.live || autoBusy) return;
   const easyOnly = $("#gEasyOnly").checked;
-  const maxRounds = easyOnly ? (DESKTOP ? MAX_PAGES - 1 : 4) : (DESKTOP ? 4 : 2);
+  const maxRounds = easyOnly ? (CAN_CHECK ? MAX_PAGES - 1 : 4) : (CAN_CHECK ? 4 : 2);
   if (autoRounds >= maxRounds || easyCount() >= (easyOnly ? EASY_ONLY_TARGET : EASY_TARGET)) return digDone();
   if (!anyMore()) return digDone();
-  if (DESKTOP && stillChecking()) return; // let most of this page's results get checked first
+  if (CAN_CHECK && stillChecking()) return; // let most of this page's results get checked first
   if (Date.now() - lastRound < 2500) return autoFillSoon(2500 - (Date.now() - lastRound)); // pace Google requests
   autoBusy = true; autoRounds++; lastRound = Date.now();
   try { await loadMore(true); } finally { autoBusy = false; }
-  if (!DESKTOP) autoFillSoon();
+  if (!CAN_CHECK) autoFillSoon();
 }
 
 function digDone() {
@@ -415,7 +430,7 @@ $("#gEasyOnly").addEventListener("change", () => {
 
 function rank(items) {
   // Pages that matched more than one search first, then newest, then Google's order.
-  const e = (i) => (i.ease === "easy" ? 0 : i.ease ? 2 : 1);
+  const e = (i) => (i.ease === "easy" ? 0 : i.ease === "likely" ? 1 : i.ease ? 3 : 2);
   return [...items].sort((a, b) => (e(a) - e(b)) || (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
 }
 
@@ -425,11 +440,11 @@ function renderCards(cached, added = null) {
   all.forEach(easeOf);
   const easyOnly = $("#gEasyOnly").checked;
   const checkingReddit = all.filter((i) => i.reddit && i.pack === undefined).length;
-  const list = rank(all.filter(shown)).filter((i) => !easyOnly || i.ease === "easy" || (DESKTOP && !i.ease));
+  const list = rank(all.filter(shown)).filter((i) => !easyOnly || i.ease === "easy" || (CAN_CHECK && !i.ease));
   const more = $("#gMore");
   const canMore = cached || anyMore();
   more.classList.toggle("hidden", !list.length || !canMore);
-  const digging = DESKTOP && easyOnly && state.live && !state.digDone && !cached;
+  const digging = CAN_CHECK && easyOnly && state.live && !state.digDone && !cached;
   if (!list.length) {
     box.innerHTML = digging ? loadingHtml("FINDING EASY DOWNLOADS") : checkingReddit ? loadingHtml("CHECKING POSTS") : "";
     if (digging) { setStatus($("#gStatus"), "Looking for packs with a direct download…"); queueProbes(all); autoFillSoon(600); return; }
@@ -437,14 +452,14 @@ function renderCards(cached, added = null) {
     queueProbes(all);
     return;
   }
-  const visible = list.filter((i) => !(easyOnly && DESKTOP && !i.ease));
+  const visible = list.filter((i) => !(easyOnly && CAN_CHECK && !i.ease));
   const reddit = visible.filter((i) => i.reddit).length;
   const extra = added === null ? "" : added ? ` · ${added} new` : " · no new results on the next page";
   const checking = checkingReddit ? ` · checking ${checkingReddit} Reddit post${checkingReddit === 1 ? "" : "s"} for pack links…` : "";
-  const fewEasy = DESKTOP && easyOnly && state.digDone && visible.length < 10 ? ` · that's every easy download Google has for this search, try a broader word` : "";
-  setStatus($("#gStatus"), `${visible.length} ${easyOnly && DESKTOP ? "easy downloads" : "free pack pages"} found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}${checking}${fewEasy}`, "ok");
+  const fewEasy = CAN_CHECK && easyOnly && state.digDone && visible.length < 10 ? ` · that's every easy download Google has for this search, try a broader word` : "";
+  setStatus($("#gStatus"), `${visible.length} ${easyOnly && CAN_CHECK ? "easy downloads" : "free pack pages"} found · ${reddit} from Reddit${cached ? " · from the last hour" : ""}${extra}${checking}${fewEasy}`, "ok");
   box.innerHTML = list.map((i, n) => `
-    <div class="gcard${i.reddit ? " reddit" : ""}${easyOnly && DESKTOP && !i.ease ? " hidden" : ""}" data-n="${n}" data-url="${esc(i.url)}">
+    <div class="gcard${i.reddit ? " reddit" : ""}${easyOnly && CAN_CHECK && !i.ease ? " hidden" : ""}" data-n="${n}" data-url="${esc(i.url)}">
       <div class="gcard-top">
         ${easeTag(i.ease)}
         <span class="gsrc">${esc(i.source)}</span>
@@ -453,8 +468,8 @@ function renderCards(cached, added = null) {
       <a class="gtitle" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
       ${i.snippet ? `<p class="gsnip">${esc(i.snippet)}</p>` : ""}
       <div class="gcard-actions">
-        ${DESKTOP ? '<button class="btn ggrab" title="Find the download on this page and open the pack here">⬇ GRAB</button>' : ""}
-        <button class="btn ${DESKTOP ? "ghost " : ""}gopen">OPEN ↗</button>
+        ${DESKTOP ? '<button class="btn ggrab" title="Find the download on this page and open the pack here">⬇ GRAB</button>' : i.links?.[0]?.url ? `<a class="btn gdl" href="${esc(i.links[0].url)}" target="_blank" rel="noopener" title="Download the pack (${esc(i.links[0].label || i.links[0].kind)})">⬇ DOWNLOAD</a>` : ""}
+        <button class="btn ${DESKTOP || i.links?.[0]?.url ? "ghost " : ""}gopen">OPEN ↗</button>
         <span class="ghost-url">${esc(i.host)}</span>
       </div>
       <div class="ggrab-box hidden"></div>
