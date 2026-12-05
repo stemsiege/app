@@ -210,12 +210,18 @@ function drawPlayhead() {
   const spb = 60 / bpm();
   const pos = (actx.currentTime - transport.loopStart) / spb; // beats into loop
   if (pos >= 0) {
-    if (transport.mode === "drums" || $("#sWithDrums")?.checked) {
+    if (transport.mode === "drums" || ($("#sWithDrums")?.checked && !transport.only)) {
       const step = Math.floor((pos % (drumBars() * 4)) * 4);
       $$(".step.cur").forEach((s) => s.classList.remove("cur"));
-      $$(`.step[data-s="${step}"]`).forEach((s) => s.classList.add("cur"));
+      // playing one lane on its own: only that lane shows the playhead
+      const lanes = transport.only && transport.mode === "drums" ? `.lane[data-lane="${transport.only}"] ` : "";
+      $$(`${lanes}.step[data-s="${step}"]`).forEach((s) => s.classList.add("cur"));
     }
-    if (transport.mode === "synth") drawAllRolls(pos / (synthBars() * 4));
+    if (transport.mode === "synth") {
+      const prog = pos / (synthBars() * 4);
+      // playing one part on its own: only that part's roll shows the white playhead
+      SYNTH_PARTS.forEach((p) => drawRoll(p.id, !transport.only || transport.only === p.id ? prog : -1));
+    }
   }
   transport.raf = requestAnimationFrame(drawPlayhead);
 }
@@ -232,6 +238,7 @@ function renderGrid() {
   DRUM_LANES.forEach((lane, li) => {
     const row = document.createElement("div");
     row.className = "lane";
+    row.dataset.lane = lane.id;
     row.innerHTML = `<div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(6px, 1fr)); min-width:${steps * 8}px"></div><button class="btn ghost el-play" data-only="${lane.id}" title="Play just the ${lane.name.toLowerCase()}">▶</button><button class="btn ghost lane-dl" title="Save the ${lane.name.toLowerCase()} lane as MIDI">⬇ MIDI</button>`;
     $(".lane-name", row).onclick = () => { audio(); playDrum(lane.id, actx.currentTime + 0.01, 110); };
     $(".lane-dl", row).onclick = () => downloadDrumLane(li);
