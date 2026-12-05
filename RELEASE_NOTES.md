@@ -1,5 +1,6 @@
 **New in this version**
 
-- A one-time "thank you for using StemSiege" message after you've been using the app for a little while, with an optional link to donate. Close it and you won't see it again.
+- See how many producers are using StemSiege right now: the green ● ONLINE count in the top corner.
+- The "thank you for using StemSiege" message now comes back at most once a week, and never again once you've clicked donate.
 
 **Installing on Mac:** use ⚙ → CHECK FOR UPDATES, or download the arm64 .dmg and drag StemSiege into Applications.
