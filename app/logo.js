@@ -138,27 +138,26 @@
       const lb = logo.getBoundingClientRect(), wb = word.getBoundingClientRect();
       const left = Math.round(wb.left - lb.left), width = Math.round(wb.width);
       if (width < 40) return;
-      const SPAN = width > 260 ? 44 : 32, SAG = 9, n = Math.max(2, Math.round(width / SPAN));
-      const seg = width / n;
+      const u = width > 260 ? 2 : 1.5;                 // pixel size: bigger bulbs on the big wordmark
+      const SPAN = width > 260 ? 52 : 36, SAG = 4 * u, n = Math.max(2, Math.round(width / SPAN));
+      const seg = width / n, H = Math.round(SAG + 16 * u);
+      const yAt = (t) => Math.round(2 * u + SAG * 4 * t * (1 - t));
       let wire = "", bulbs = "", k = 0;
       for (let i = 0; i < n; i++) {
         const x0 = i * seg;
-        // the wire: a stepped (pixel) curve dipping between hooks
-        for (let x = 0; x <= seg; x += 2) {
-          const t = x / seg, y = Math.round(4 + SAG * 4 * t * (1 - t));
-          wire += `<rect x="${Math.round(x0 + x)}" y="${y}" width="2" height="2"/>`;
-        }
-        // two bulbs hang from each scallop
+        for (let x = 0; x <= seg; x += u) wire += `<rect x="${Math.round(x0 + x)}" y="${yAt(x / seg)}" width="${u}" height="${u}"/>`;
         [0.3, 0.7].forEach((t) => {
-          const x = Math.round(x0 + seg * t), y = Math.round(4 + SAG * 4 * t * (1 - t)) + 2;
+          const x = Math.round(x0 + seg * t), y = yAt(t) + u;
           const c = COLORS[k % COLORS.length];
-          bulbs += `<g class="xb" style="--c:${c};--d:${((k * 0.37) % 1.6).toFixed(2)}s"><rect x="${x - 1}" y="${y}" width="3" height="2" fill="#3c4a3c"/><rect x="${x - 2}" y="${y + 2}" width="5" height="5" fill="${c}"/><rect x="${x - 1}" y="${y + 7}" width="3" height="2" fill="${c}"/><rect x="${x - 1}" y="${y + 3}" width="1" height="2" fill="#ffffff" opacity=".7"/></g>`;
+          const R = (dx, dy, w, h, f, o = "") => `<rect x="${x + dx * u}" y="${y + dy * u}" width="${w * u}" height="${h * u}" fill="${f}"${o}/>`;
+          bulbs += `<g class="xb" style="--c:${c};--d:${((k * 0.37) % 1.6).toFixed(2)}s">${R(-1, 0, 3, 2, "#4a5a48")}${R(-2, 2, 5, 5, c)}${R(-1, 7, 3, 2, c)}${R(-1, 3, 1, 2, "#ffffff", ' opacity=".75"')}</g>`;
           k++;
         });
       }
       lights.style.left = left + "px";
       lights.style.width = width + "px";
-      lights.innerHTML = `<svg width="${width}" height="26" viewBox="0 0 ${width} 26" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><g fill="#1f5a2a">${wire}</g>${bulbs}</svg>`;
+      lights.style.top = -Math.round(u * 5) + "px";
+      lights.innerHTML = `<svg width="${width}" height="${H}" viewBox="0 0 ${width} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><g fill="#1f6a2c">${wire}</g>${bulbs}</svg>`;
     }
     hang();
     if (window.ResizeObserver && word) new ResizeObserver(hang).observe(word);

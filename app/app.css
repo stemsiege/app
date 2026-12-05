@@ -804,8 +804,9 @@ body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
 
 /* Festive season: Santa hat + beard (drawn in logo.js) poke out of the skull's box; lights over the wordmark */
 .logo.festive .logo-icon svg { overflow: visible; }
-.logo.festive .logo-icon { margin-top: 10px; }
-.xmas-lights { position: absolute; top: -6px; height: 26px; pointer-events: none; z-index: 5; }
+.logo-row:has(.logo.festive) { padding-top: 22px; }
+.logo.festive .logo-icon { margin-top: 6px; }
+.xmas-lights { position: absolute; top: -10px; pointer-events: none; z-index: 5; }
 .xmas-lights svg { display: block; overflow: visible; }
 .xmas-lights .xb { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c)); animation: xmasTwinkle 1.6s steps(1) infinite; animation-delay: var(--d); }
 @keyframes xmasTwinkle {
