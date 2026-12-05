@@ -227,11 +227,38 @@ function cors(origin) {
 const json = (obj, origin, status = 200, extra = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...cors(origin), ...extra } });
 
+// ---------- "online now" ----------
+// Each open StemSiege (web or desktop) pings every 2 minutes with an anonymous random id while it's
+// in view. One Durable Object keeps the ids seen in the last 5 minutes; their count is "online now".
+// No names, IPs or anything personal are stored, and nothing is kept once an id goes quiet.
+const PRESENCE_WINDOW = 5 * 60 * 1000;
+export class Presence {
+  constructor(state, env) { this.seen = new Map(); }
+  async fetch(request) {
+    const u = new URL(request.url), now = Date.now();
+    for (const [id, t] of this.seen) if (now - t > PRESENCE_WINDOW) this.seen.delete(id);
+    const id = u.searchParams.get("id") || "";
+    const valid = /^[a-z0-9]{8,40}$/i.test(id);
+    if (u.pathname === "/ping" && valid) this.seen.set(id, now);
+    if (u.pathname === "/bye" && valid) this.seen.delete(id);
+    return new Response(JSON.stringify({ online: this.seen.size }), { headers: { "content-type": "application/json" } });
+  }
+}
+const OPEN_CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("origin") || "";
-    if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
     const u = new URL(request.url);
+    // /ping, /bye, /online: open to the desktop app too (its pages don't have a web origin)
+    if (["/ping", "/bye", "/online"].includes(u.pathname)) {
+      if (request.method === "OPTIONS") return new Response(null, { headers: OPEN_CORS });
+      if (!env.PRESENCE) return new Response(JSON.stringify({ online: 0 }), { headers: { "content-type": "application/json", ...OPEN_CORS } });
+      const stub = env.PRESENCE.get(env.PRESENCE.idFromName("global"));
+      const r = await stub.fetch(new Request("https://presence" + u.pathname + u.search));
+      return new Response(await r.text(), { headers: { "content-type": "application/json", "cache-control": "no-store", ...OPEN_CORS } });
+    }
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
     if (u.pathname !== "/check") return json({ ok: true, service: "stemsiege-check" }, origin);
     const target = u.searchParams.get("url") || "";
     let t;

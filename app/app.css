@@ -824,3 +824,10 @@ body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
 .thanks-donate.donate-btn { padding: 11px 18px; font-size: 13px; background: #ffc439; color: #111; }
 .thanks-donate.donate-btn:hover { filter: brightness(1.05); }
 .thanks-box .thanks-note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+/* "● 12 ONLINE" in the header (online.js) */
+.hud-online { display: inline-flex; align-items: center; gap: 6px; font: 700 11px "Plex", monospace; letter-spacing: .5px; color: var(--muted); padding: 4px 0; }
+.hud-online b { color: var(--ok, #2bff6a) !important; font-weight: 700 !important; }
+.hud-online i { width: 7px; height: 7px; background: var(--ok, #2bff6a); box-shadow: 0 0 6px var(--ok, #2bff6a); animation: onlinePulse 2s steps(2) infinite; }
+@keyframes onlinePulse { 50% { opacity: .35; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .hud-online i { animation: none; } }
