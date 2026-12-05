@@ -111,11 +111,19 @@ function playSynth(part, n, t, dur, vel = 90) {
 }
 
 // ---------- Transport ----------
-const transport = { mode: null, timer: 0, loopStart: 0, loopBeats: 4, events: [], idx: 0, raf: 0 };
+const transport = { only: null, mode: null, timer: 0, loopStart: 0, loopBeats: 4, events: [], idx: 0, raf: 0 };
 const NOTE_TO_LANE = Object.fromEntries(DRUM_LANES.map((l) => [l.note, l.id]));
 
 function buildEvents(mode) {
   const ev = [];
+  // Playing one element on its own (a drum lane or a synth part): just that, looped.
+  if (transport.only) {
+    const id = transport.only;
+    if (mode === "drums" && drumPat) drumNotes(drumPat, +$("#swing").value, false).forEach((n) => { if (NOTE_TO_LANE[n.n] === id) ev.push({ ...n, voice: id }); });
+    if (mode === "synth") (synth.parts[id] || []).forEach((n) => ev.push({ ...n, voice: id }));
+    ev.sort((a, b) => a.t - b.t);
+    return { ev, beats: (mode === "drums" ? drumBars() : synthBars()) * 4 };
+  }
   const withDrums = mode === "drums" || $("#sWithDrums")?.checked;
   let beats = 4;
   if (withDrums && drumPat) {
@@ -136,8 +144,9 @@ function buildEvents(mode) {
   return { ev, beats };
 }
 
-function startTransport(mode) {
+function startTransport(mode, only = null) {
   stopTransport();
+  transport.only = only;
   audio();
   if (actx.state === "suspended") actx.resume();
   transport.mode = mode;
@@ -153,6 +162,7 @@ function stopTransport() {
   clearInterval(transport.timer);
   cancelAnimationFrame(transport.raf);
   transport.mode = null;
+  transport.only = null;
   updatePlayButtons();
   $$(".step.cur").forEach((s) => s.classList.remove("cur"));
   drawAllRolls();
@@ -173,7 +183,7 @@ function schedule() {
     const t = transport.loopStart + e.t * spb;
     if (t > ahead) return;
     if (t >= actx.currentTime - 0.01) {
-      if (SYNTH_PARTS.some((p) => p.id === e.voice)) { if (audible(e.voice)) playSynth(e.voice, e.n, t, e.d * spb, e.v); }
+      if (SYNTH_PARTS.some((p) => p.id === e.voice)) { if (transport.only || audible(e.voice)) playSynth(e.voice, e.n, t, e.d * spb, e.v); }
       else playDrum(e.voice, t, e.v);
     }
     transport.idx++;
@@ -190,7 +200,8 @@ function refreshTransport() {
   if (transport.idx < 0) transport.idx = b.ev.length;
 }
 function updatePlayButtons() {
-  const d = transport.mode === "drums", s = transport.mode === "synth";
+  const d = transport.mode === "drums" && !transport.only, s = transport.mode === "synth" && !transport.only;
+  $$(".el-play").forEach((b) => { const on = transport.only === b.dataset.only; b.textContent = on ? "■" : "▶"; b.classList.toggle("playing", on); });
   $("#dPlay").textContent = d ? "■ STOP" : "▶ PLAY"; $("#dPlay").classList.toggle("playing", d);
   $("#sPlay").textContent = s ? "■ STOP" : "▶ PLAY"; $("#sPlay").classList.toggle("playing", s);
 }
@@ -208,8 +219,10 @@ function drawPlayhead() {
   }
   transport.raf = requestAnimationFrame(drawPlayhead);
 }
-$("#dPlay").addEventListener("click", () => (transport.mode === "drums" ? stopTransport() : startTransport("drums")));
-$("#sPlay").addEventListener("click", () => (transport.mode === "synth" ? stopTransport() : startTransport("synth")));
+$("#dPlay").addEventListener("click", () => (transport.mode === "drums" && !transport.only ? stopTransport() : startTransport("drums")));
+$("#sPlay").addEventListener("click", () => (transport.mode === "synth" && !transport.only ? stopTransport() : startTransport("synth")));
+// ▶ next to each drum lane / synth part: hear just that element (click again to stop)
+function playOnly(mode, id) { transport.only === id && transport.mode === mode ? stopTransport() : startTransport(mode, id); }
 
 // ---------- Drum grid ----------
 function renderGrid() {
@@ -219,9 +232,10 @@ function renderGrid() {
   DRUM_LANES.forEach((lane, li) => {
     const row = document.createElement("div");
     row.className = "lane";
-    row.innerHTML = `<div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(6px, 1fr)); min-width:${steps * 8}px"></div><button class="btn ghost lane-dl" title="Save the ${lane.name.toLowerCase()} lane as MIDI">⬇ MIDI</button>`;
+    row.innerHTML = `<div class="lane-name" title="Preview ${lane.name.toLowerCase()}">${lane.name}</div><div class="steps" style="grid-template-columns:repeat(${steps}, minmax(6px, 1fr)); min-width:${steps * 8}px"></div><button class="btn ghost el-play" data-only="${lane.id}" title="Play just the ${lane.name.toLowerCase()}">▶</button><button class="btn ghost lane-dl" title="Save the ${lane.name.toLowerCase()} lane as MIDI">⬇ MIDI</button>`;
     $(".lane-name", row).onclick = () => { audio(); playDrum(lane.id, actx.currentTime + 0.01, 110); };
     $(".lane-dl", row).onclick = () => downloadDrumLane(li);
+    $(".el-play", row).onclick = () => playOnly("drums", lane.id);
     const wrap = $(".steps", row);
     for (let s = 0; s < steps; s++) {
       const b = document.createElement("button");
@@ -239,6 +253,7 @@ function renderGrid() {
     }
     grid.appendChild(row);
   });
+  updatePlayButtons();
 }
 function paintCell(b, cell) {
   b.classList.toggle("on", cell.v === 1);
@@ -355,7 +370,7 @@ function renderParts() {
       <div class="part-head">
         <button class="part-ico" title="Mute / unmute ${p.name.toLowerCase()} in the preview"><span data-icon="${p.icon}"></span></button>
         <span class="part-name">${p.name}</span><span class="part-muted">MUTED</span>
-        <div class="part-actions"><button class="btn ghost solo" title="Solo: hear only this part (click more SOLOs to hear several)">SOLO</button><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>
+        <div class="part-actions"><button class="btn ghost el-play" data-only="${p.id}" title="Play just the ${p.name.toLowerCase()}">▶</button><button class="btn ghost solo" title="Solo: hear only this part (click more SOLOs to hear several)">SOLO</button><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>
       </div>
       <canvas class="roll" width="640" height="88"></canvas>`;
     renderIcons(el);
@@ -363,6 +378,7 @@ function renderParts() {
       synth.muted.has(p.id) ? synth.muted.delete(p.id) : synth.muted.add(p.id);
       applyMix();
     };
+    $(".el-play", el).onclick = () => playOnly("synth", p.id);
     $(".solo", el).onclick = () => {
       synth.solo.has(p.id) ? synth.solo.delete(p.id) : synth.solo.add(p.id);
       applyMix();
@@ -373,6 +389,7 @@ function renderParts() {
     list.appendChild(el);
     drawRoll(p.id);
   }
+  updatePlayButtons();
 }
 // Show who's muted / soloed, cut anything that just went quiet, and apply it to the playing loop now.
 function applyMix() {

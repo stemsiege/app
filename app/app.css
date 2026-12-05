@@ -815,3 +815,10 @@ body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
 }
 html.light .xmas-lights .xb { filter: drop-shadow(0 0 2px var(--c)); }
 @media (prefers-reduced-motion: reduce) { .xmas-lights .xb { animation: none; } }
+
+/* FORGE: ▶ play-just-this-element buttons */
+.lane { grid-template-columns: 46px 1fr auto auto !important; }
+@media (max-width: 520px) { .lane { grid-template-columns: 40px 1fr auto auto !important; } }
+.btn.el-play { padding: 3px 7px; font-size: 10px; line-height: 1; min-width: 24px; }
+.lane .btn.el-play { padding: 3px 6px; font-size: 9px; }
+.btn.el-play.playing { background: var(--accent); color: var(--on-accent, #000); border-color: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb), .6); }
