@@ -787,3 +787,30 @@ html.light .sp-wave { filter: grayscale(1) invert(1) brightness(.9); }
 .gease.likely { color: var(--coin); box-shadow: 0 0 0 1px var(--coin); }
 .ease-likely { color: var(--coin); }
 .gdl { text-decoration: none; }
+
+/* FORGE solo */
+.part-actions .btn.solo.on { background: var(--accent2); color: var(--on-accent, #000); border-color: var(--accent2); box-shadow: 0 0 8px rgba(var(--accent-rgb), .6); }
+
+/* Google's search sometimes opens its own full-window results overlay. StemSiege reads results
+   itself, so that overlay is never shown: kept inline and hidden inside the (hidden) engine box. */
+body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
+.gsc-modal-background-image, .gsc-results-close-btn { display: none !important; }
+#gEngine .gsc-results-wrapper-overlay {
+  position: static !important; inset: auto !important; width: auto !important; height: auto !important;
+  max-height: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important;
+  border-radius: 0 !important; transform: none !important; z-index: auto !important;
+}
+#gEngine:not(.robot) .gsc-results-wrapper-overlay { visibility: hidden !important; }
+
+/* Festive season: Santa hat + beard (drawn in logo.js) poke out of the skull's box; lights over the wordmark */
+.logo.festive .logo-icon svg { overflow: visible; }
+.logo.festive .logo-icon { margin-top: 10px; }
+.xmas-lights { position: absolute; top: -6px; height: 26px; pointer-events: none; z-index: 5; }
+.xmas-lights svg { display: block; overflow: visible; }
+.xmas-lights .xb { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c)); animation: xmasTwinkle 1.6s steps(1) infinite; animation-delay: var(--d); }
+@keyframes xmasTwinkle {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px var(--c)); }
+  50% { opacity: .45; filter: none; }
+}
+html.light .xmas-lights .xb { filter: drop-shadow(0 0 2px var(--c)); }
+@media (prefers-reduced-motion: reduce) { .xmas-lights .xb { animation: none; } }

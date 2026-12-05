@@ -580,9 +580,15 @@ $("#saveSettings").addEventListener("click", async () => {
 
 // Google's search box adds "gsc-overflow-hidden" to <body> (meant for its own pop-up results,
 // which StemSiege doesn't use), and that stops the whole page scrolling. Undo it whenever it appears.
+// It can also pop its results open as a full-window overlay: close that the moment it appears.
+function closeGoogleOverlay() {
+  document.body.classList.remove("gsc-overflow-hidden");
+  document.documentElement.classList.remove("gsc-overflow-hidden");
+  document.querySelectorAll(".gsc-modal-background-image-visible").forEach((el) => el.classList.remove("gsc-modal-background-image-visible"));
+}
 new MutationObserver(() => {
-  if (document.body.classList.contains("gsc-overflow-hidden")) document.body.classList.remove("gsc-overflow-hidden");
-}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  if (document.body.classList.contains("gsc-overflow-hidden") || document.querySelector(".gsc-modal-background-image-visible")) closeGoogleOverlay();
+}).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] });
 
 // PACKS is DIG's first tab and opens by default: start searching straight away.
 if ($("#dig-search").classList.contains("active")) setTimeout(openSearchTab, 0);

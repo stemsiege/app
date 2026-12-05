@@ -3,7 +3,9 @@ const KEY_PC = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 
 const PART_COLORS = { chords: "#ff7d1f", bass: "#45ff8f", arp: "#ffe03a", melody: "#ff3355" };
 
 let drumPat = null;
-let synth = { prog: [], parts: {}, muted: new Set() };
+let synth = { prog: [], parts: {}, muted: new Set(), solo: new Set() };
+// A part is heard when it's soloed, or when nothing is soloed and it isn't muted.
+const audible = (id) => (synth.solo.size ? synth.solo.has(id) : !synth.muted.has(id));
 
 const bpm = () => Math.max(50, Math.min(220, +$("#bpm").value || 120));
 const genre = () => $("#genre").value;
@@ -64,11 +66,19 @@ function playDrum(id, t, vel = 100) {
   }
 }
 const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const liveVoices = []; // { part, out, end } so a part can be silenced the moment it's muted
+function silencePart(id) {
+  const now = actx ? actx.currentTime : 0;
+  for (const v of liveVoices) if (v.part === id && v.end > now) {
+    try { v.out.gain.cancelScheduledValues(now); v.out.gain.setValueAtTime(v.out.gain.value, now); v.out.gain.linearRampToValueAtTime(0, now + 0.03); } catch {}
+  }
+}
 function playSynth(part, n, t, dur, vel = 90) {
   const a = vel / 127, f = mtof(n);
+  const out = actx.createGain(); out.connect(master);
   const g = actx.createGain();
   const lp = actx.createBiquadFilter(); lp.type = "lowpass";
-  g.connect(master);
+  g.connect(out);
   const oscs = [];
   if (part === "chords") {
     lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(900, t + dur + 0.2);
@@ -95,6 +105,9 @@ function playSynth(part, n, t, dur, vel = 90) {
   }
   oscs.forEach((o) => { o.connect(lp); o.start(t); o.stop(t + dur + 0.5); });
   lp.connect(g);
+  const now = actx.currentTime;
+  for (let i = liveVoices.length - 1; i >= 0; i--) if (liveVoices[i].end < now) liveVoices.splice(i, 1);
+  liveVoices.push({ part, out, end: t + dur + 0.5 });
 }
 
 // ---------- Transport ----------
@@ -111,7 +124,7 @@ function buildEvents(mode) {
   }
   if (mode === "synth") {
     beats = synthBars() * 4;
-    for (const p of SYNTH_PARTS) if (!synth.muted.has(p.id)) (synth.parts[p.id] || []).forEach((n) => ev.push({ ...n, voice: p.id }));
+    for (const p of SYNTH_PARTS) if (audible(p.id)) (synth.parts[p.id] || []).forEach((n) => ev.push({ ...n, voice: p.id }));
     // loop drums underneath the full synth length
     if (withDrums && drumPat) {
       const db = drumBars() * 4;
@@ -160,11 +173,21 @@ function schedule() {
     const t = transport.loopStart + e.t * spb;
     if (t > ahead) return;
     if (t >= actx.currentTime - 0.01) {
-      if (SYNTH_PARTS.some((p) => p.id === e.voice)) playSynth(e.voice, e.n, t, e.d * spb, e.v);
+      if (SYNTH_PARTS.some((p) => p.id === e.voice)) { if (audible(e.voice)) playSynth(e.voice, e.n, t, e.d * spb, e.v); }
       else playDrum(e.voice, t, e.v);
     }
     transport.idx++;
   }
+}
+// Apply a change (mute, solo, re-roll) straight away instead of waiting for the loop to come round.
+function refreshTransport() {
+  if (!transport.mode || !actx) return;
+  const spb = 60 / bpm();
+  const b = buildEvents(transport.mode);
+  const already = actx.currentTime + 0.12 - transport.loopStart; // seconds into the loop that are already scheduled
+  transport.events = b.ev; transport.loopBeats = b.beats;
+  transport.idx = b.ev.findIndex((e) => e.t * spb > already);
+  if (transport.idx < 0) transport.idx = b.ev.length;
 }
 function updatePlayButtons() {
   const d = transport.mode === "drums", s = transport.mode === "synth";
@@ -278,11 +301,40 @@ function rollSynth() {
   for (const p of SYNTH_PARTS) synth.parts[p.id] = p.gen(synthCtx());
   renderProgLine();
   renderParts();
+  applyMix();
   sfx("roll");
 }
+// The dice always lands on something new: some genres only have one chord or bass rhythm, so a plain
+// re-roll could come back identical. Try again a few times, then vary the voicing/octaves if needed.
+const sameNotes = (a, b) => a.length === b.length && a.every((n, i) => n.n === b[i].n && Math.abs(n.t - b[i].t) < 1e-6);
+function varyPart(id, notes) {
+  const bars = synthBars();
+  const shift = Array.from({ length: bars }, () => Math.random() < 0.5);
+  if (id === "chords") {
+    // a different inversion per bar: move the lowest or highest chord tones by an octave
+    const up = Math.random() < 0.5;
+    const out = notes.map((n) => ({ ...n }));
+    for (let bar = 0; bar < bars; bar++) {
+      if (!shift[bar] && bar) continue;
+      const inBar = out.filter((n) => Math.floor(n.t / 4) === bar);
+      if (!inBar.length) continue;
+      const lo = Math.min(...inBar.map((n) => n.n)), hi = Math.max(...inBar.map((n) => n.n));
+      inBar.forEach((n) => { if (up && n.n === lo) n.n += 12; else if (!up && n.n === hi) n.n -= 12; });
+    }
+    return out;
+  }
+  if (id === "bass") return notes.map((n, i) => (i % 4 === 3 || (i % 2 === 1 && Math.random() < 0.35) ? { ...n, n: n.n + 12 } : { ...n }));
+  if (id === "arp") return notes.map((n) => ({ ...n, n: n.n + (Math.random() < 0.3 ? 12 : 0) }));
+  return notes.map((n) => ({ ...n, n: n.n + (Math.random() < 0.3 ? (Math.random() < 0.5 ? 2 : -1) : 0) }));
+}
 function rollPart(id) {
-  synth.parts[id] = SYNTH_PARTS.find((p) => p.id === id).gen(synthCtx());
+  const part = SYNTH_PARTS.find((p) => p.id === id), old = synth.parts[id] || [];
+  let next = part.gen(synthCtx());
+  for (let i = 0; i < 15 && sameNotes(next, old); i++) next = part.gen(synthCtx());
+  for (let i = 0; i < 5 && sameNotes(next, old); i++) next = varyPart(id, next);
+  synth.parts[id] = next;
   drawRoll(id);
+  refreshTransport();
   sfx("roll");
 }
 function renderProgLine() {
@@ -303,13 +355,17 @@ function renderParts() {
       <div class="part-head">
         <button class="part-ico" title="Mute / unmute ${p.name.toLowerCase()} in the preview"><span data-icon="${p.icon}"></span></button>
         <span class="part-name">${p.name}</span><span class="part-muted">MUTED</span>
-        <div class="part-actions"><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>
+        <div class="part-actions"><button class="btn ghost solo" title="Solo: hear only this part (click more SOLOs to hear several)">SOLO</button><button class="btn ghost reroll" title="Re-roll just this part">🎲</button><span class="chip-slot"><button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button></span></div>
       </div>
       <canvas class="roll" width="640" height="88"></canvas>`;
     renderIcons(el);
     $(".part-ico", el).onclick = () => {
       synth.muted.has(p.id) ? synth.muted.delete(p.id) : synth.muted.add(p.id);
-      el.classList.toggle("muted-part", synth.muted.has(p.id));
+      applyMix();
+    };
+    $(".solo", el).onclick = () => {
+      synth.solo.has(p.id) ? synth.solo.delete(p.id) : synth.solo.add(p.id);
+      applyMix();
     };
     const resetBounce = () => { $(".chip-slot", el).innerHTML = '<button class="btn bounce" title="Save this part as MIDI">⬇ MIDI</button>'; $(".bounce", el).onclick = () => bouncePart(p.id, el); };
     $(".reroll", el).onclick = () => { rollPart(p.id); resetBounce(); };
@@ -317,6 +373,18 @@ function renderParts() {
     list.appendChild(el);
     drawRoll(p.id);
   }
+}
+// Show who's muted / soloed, cut anything that just went quiet, and apply it to the playing loop now.
+function applyMix() {
+  for (const p of SYNTH_PARTS) {
+    const el = $(`.part[data-part="${p.id}"]`);
+    if (el) {
+      el.classList.toggle("muted-part", !audible(p.id));
+      $(".solo", el)?.classList.toggle("on", synth.solo.has(p.id));
+    }
+    if (!audible(p.id)) silencePart(p.id);
+  }
+  refreshTransport();
 }
 function drawRoll(id, progress = -1) {
   const cv = $(`.part[data-part="${id}"] .roll`);

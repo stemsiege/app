@@ -25,6 +25,31 @@
   ];
   const KFILL = { o: "var(--accent)", m: "#c9ccd1", d: "#000", b: "var(--ok)", w: "#ffffff", h: "var(--coin)", k: "#6a4a2a" };
 
+  // Festive season (1 Dec – 6 Jan): Santa hat + beard on the skull, Christmas lights on the wordmark.
+  const now = new Date();
+  const FESTIVE = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+  const HAT = { y0: -4, rows: [
+    ".............WW.",
+    "...........RRWW.",
+    ".........RRRRr..",
+    ".......RRRRRRr..",
+    ".....RRRRRRRr...",
+    "....RRRRRRRRr...",
+    "...WWWWWWWWWW...",
+    "...gWgWWgWWgW...",
+  ] };
+  const BEARD = { y0: 11, rows: [
+    "....gWWWWWWg....",
+    "...gWWddddWWg...",
+    "...gWWWWWWWWg...",
+    "...gWWWWWWWWg...",
+    "....gWWWWWWg....",
+    ".....gWWWWg.....",
+    "......gWWg......",
+  ] };
+  const XFILL = { R: "#e8202e", r: "#9e1020", W: "#ffffff", g: "#b9bec6", d: "#2a0a0a" };
+  const sprite = (sp) => { let o = ""; sp.rows.forEach((row, i) => [...row].forEach((c, x) => { if (c !== ".") o += rect(x, sp.y0 + i, XFILL[c]); })); return o; };
+
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let look = { x: 0, y: 1 };   // pupil offset: x -1|0|1, y 0(up)|1(down)
   let anger = 0;               // 0 calm .. 1 furious
@@ -41,6 +66,7 @@
     let r = "";
     BASE.forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") r += rect(x, y, FILL[c]); }));
     if (mood >= 1) BROWS.forEach(([x, y]) => (r += rect(x, y, "var(--bg)")));
+    if (FESTIVE) r += sprite(BEARD) + sprite(HAT);
     // Each socket is 2x2: left eye cols 5-6, right eye cols 9-10, rows 8-9.
     const lx = look.x < 0 ? 5 : 6, rx = look.x > 0 ? 10 : 9, py = 8 + look.y;
     const eye = flash > 0 ? "#ffffff" : mood === 2 ? "#ff1a3c" : "var(--hp)";
@@ -96,6 +122,47 @@
       } else svg.style.transform = "";
     }
     setTimeout(shake, anger > 0.66 ? 40 : 70);
+  }
+
+  // Christmas lights: a pixel wire scalloped across the wordmark with glowing, twinkling bulbs.
+  if (FESTIVE) {
+    logo.classList.add("festive");
+    const word = logo.querySelector(".logo-text");
+    const lights = document.createElement("span");
+    lights.className = "xmas-lights";
+    lights.setAttribute("aria-hidden", "true");
+    logo.appendChild(lights);
+    const COLORS = ["#ff2a3c", "#2bff6a", "#ffd23a", "#3aa8ff", "#ff7d1f", "#c46bff"];
+    function hang() {
+      if (!word) return;
+      const lb = logo.getBoundingClientRect(), wb = word.getBoundingClientRect();
+      const left = Math.round(wb.left - lb.left), width = Math.round(wb.width);
+      if (width < 40) return;
+      const SPAN = width > 260 ? 44 : 32, SAG = 9, n = Math.max(2, Math.round(width / SPAN));
+      const seg = width / n;
+      let wire = "", bulbs = "", k = 0;
+      for (let i = 0; i < n; i++) {
+        const x0 = i * seg;
+        // the wire: a stepped (pixel) curve dipping between hooks
+        for (let x = 0; x <= seg; x += 2) {
+          const t = x / seg, y = Math.round(4 + SAG * 4 * t * (1 - t));
+          wire += `<rect x="${Math.round(x0 + x)}" y="${y}" width="2" height="2"/>`;
+        }
+        // two bulbs hang from each scallop
+        [0.3, 0.7].forEach((t) => {
+          const x = Math.round(x0 + seg * t), y = Math.round(4 + SAG * 4 * t * (1 - t)) + 2;
+          const c = COLORS[k % COLORS.length];
+          bulbs += `<g class="xb" style="--c:${c};--d:${((k * 0.37) % 1.6).toFixed(2)}s"><rect x="${x - 1}" y="${y}" width="3" height="2" fill="#3c4a3c"/><rect x="${x - 2}" y="${y + 2}" width="5" height="5" fill="${c}"/><rect x="${x - 1}" y="${y + 7}" width="3" height="2" fill="${c}"/><rect x="${x - 1}" y="${y + 3}" width="1" height="2" fill="#ffffff" opacity=".7"/></g>`;
+          k++;
+        });
+      }
+      lights.style.left = left + "px";
+      lights.style.width = width + "px";
+      lights.innerHTML = `<svg width="${width}" height="26" viewBox="0 0 ${width} 26" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><g fill="#1f5a2a">${wire}</g>${bulbs}</svg>`;
+    }
+    hang();
+    if (window.ResizeObserver && word) new ResizeObserver(hang).observe(word);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(hang);
   }
 
   render();
