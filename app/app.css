@@ -802,24 +802,6 @@ body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
 }
 #gEngine:not(.robot) .gsc-results-wrapper-overlay { visibility: hidden !important; }
 
-/* Festive season: Santa hat + beard (drawn in logo.js) poke out of the skull's box; lights over the wordmark */
-.logo.festive .logo-icon svg { overflow: visible; }
-.logo-row:has(.logo.festive) { padding: 12px 0 8px; }
-.logo.festive .logo-icon { margin-top: 6px; }
-.logo.festive .logo-text { position: relative; z-index: 2; }
-.xmas-lights { position: absolute; pointer-events: none; }
-.xmas-lights.back { z-index: 1; opacity: .6; }
-.xmas-lights.front { z-index: 3; }
-.xmas-lights svg { display: block; overflow: visible; }
-.xmas-lights .xb { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c)); animation: xmasTwinkle 1.6s steps(1) infinite; animation-delay: var(--d); }
-.xmas-lights.back .xb { filter: drop-shadow(0 0 3px var(--c)); }
-@keyframes xmasTwinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .45; filter: none; }
-}
-html.light .xmas-lights .xb { filter: drop-shadow(0 0 2px var(--c)); }
-@media (prefers-reduced-motion: reduce) { .xmas-lights .xb { animation: none; } }
-
 /* FORGE: ▶ play-just-this-element buttons */
 .lane { grid-template-columns: 46px 1fr auto auto !important; }
 @media (max-width: 520px) { .lane { grid-template-columns: 40px 1fr auto auto !important; } }
