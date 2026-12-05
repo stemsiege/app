@@ -808,3 +808,19 @@ body > .gsc-results-wrapper-overlay, body > .gsc-modal-background-image,
 .btn.el-play { padding: 3px 7px; font-size: 10px; line-height: 1; min-width: 24px; }
 .lane .btn.el-play { padding: 3px 6px; font-size: 9px; }
 .btn.el-play.playing { background: var(--accent); color: var(--on-accent, #000); border-color: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb), .6); }
+
+/* "Thank you for using StemSiege" pop-up (thanks.js) */
+.thanks { position: fixed; inset: 0; z-index: 270; background: rgba(0,0,0,.82); display: grid; place-items: center; padding: 16px; animation: fadeIn .2s steps(3); }
+.thanks.out { opacity: 0; transition: opacity .2s steps(3); }
+.thanks-box { position: relative; max-width: 420px; text-align: center; background: var(--panel); padding: 24px 24px 18px; box-shadow: 0 0 0 3px var(--accent), 0 0 40px rgba(var(--accent-rgb), .3), 6px 6px 0 3px #000; animation: lvlPop .35s steps(4); }
+.thanks-x { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px; }
+.thanks-x:hover { color: var(--accent); }
+.thanks-heart { display: grid; place-items: center; margin-bottom: 6px; color: #ff4f7b; font-size: 28px; }
+.thanks-heart svg { width: 40px; height: 40px; color: #ff4f7b; animation: beat 1.2s steps(2) infinite; }
+.thanks-title { font: 400 34px/1.05 "Jacquard 24", serif !important; color: var(--accent); margin: 0 0 10px; text-shadow: 0 0 14px rgba(var(--accent-rgb), .4); }
+.thanks-box p { font-size: 13px; line-height: 1.55; color: var(--text); margin: 8px 0; }
+.thanks-box p b { color: var(--white); }
+.thanks-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0 6px; }
+.thanks-donate.donate-btn { padding: 11px 18px; font-size: 13px; background: #ffc439; color: #111; }
+.thanks-donate.donate-btn:hover { filter: brightness(1.05); }
+.thanks-box .thanks-note { font-size: 11px; color: var(--muted); margin-top: 8px; }
