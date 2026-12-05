@@ -621,7 +621,7 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 .tour-text { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--text); }
 .tour-text b { color: var(--white); }
 .tour-link { display: inline-block; margin: 0 0 12px; text-decoration: none; }
-.tour-btns { display: flex; justify-content: space-between; gap: 8px; }
+.tour-btns { display: flex; justify-content: space-between; gap: 8px; position: sticky; bottom: -14px; background: var(--panel); padding: 8px 0 14px; margin-bottom: -14px; }
 @media (prefers-reduced-motion: reduce) { .tour-ring, .tour-card { transition: none; } }
 
 /* ---------- XP, levels, achievements ---------- */
