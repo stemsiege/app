@@ -102,6 +102,7 @@
     if (!el) {
       ov.classList.add("centre");
       ring.style.cssText = "";
+      card.style.maxHeight = "";
       card.style.left = Math.max(12, (vw - card.offsetWidth) / 2) + "px";
       card.style.top = Math.max(12, (vh - card.offsetHeight) / 2) + "px";
       return;
@@ -115,7 +116,9 @@
     else if (r.top - gap - ch >= 12) top = r.top - gap - ch;                   // above
     else if (vw - r.right - gap >= cw + 12) { left = r.right + gap; top = Math.min(vh - ch - 12, Math.max(12, r.top)); } // right
     else if (r.left - gap >= cw + 12) { left = r.left - gap - cw; top = Math.min(vh - ch - 12, Math.max(12, r.top)); }  // left
+    else if (vh - 12 - (r.bottom + gap) >= 150) top = r.bottom + gap;          // very short window: below, and the card scrolls
     else top = Math.max(12, vh - ch - 12);                                     // no room anywhere: bottom of the window
+    card.style.maxHeight = Math.max(150, vh - 12 - top) + "px";
     card.style.left = left + "px";
     card.style.top = top + "px";
   }
