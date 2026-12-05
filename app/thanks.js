@@ -1,11 +1,11 @@
 // "Thank you" pop-up: once someone has finished (or skipped) the tutorial and used StemSiege for a
-// bit (10–15 clicks), thank them and mention donations. It comes back at most once a week, and never
+// bit (20 clicks), thank them and mention donations. It comes back at most once a week, and never
 // again once they've clicked a donate button (here or on the ♥ SUPPORT tab).
 (() => {
   const TOUR_KEY = "tourDone1", LAST_KEY = "thanksLast", DONATED_KEY = "thanksDonated";
   const COUNT_KEY = "thanksClicks", AT_KEY = "thanksAt", OLD_SHOWN_KEY = "thanksShown1";
   const WEEK = 7 * 24 * 60 * 60 * 1000;
-  const newTarget = () => 10 + Math.floor(Math.random() * 6); // somewhere between 10 and 15 clicks
+  const CLICKS = 20; // clicks after the tutorial (and after each weekly reset) before it shows
   let count = 0, at = 0, last = 0, donated = false, ready = false, open = false;
 
   chrome.storage.local.get([LAST_KEY, DONATED_KEY, COUNT_KEY, AT_KEY, OLD_SHOWN_KEY]).then((st) => {
@@ -14,8 +14,7 @@
     // Saw the first version (shown once, no date kept): start their week from now.
     if (!last && st[OLD_SHOWN_KEY]) { last = Date.now(); chrome.storage.local.set({ [LAST_KEY]: last }); }
     count = st[COUNT_KEY] || 0;
-    at = st[AT_KEY] || newTarget();
-    if (!st[AT_KEY]) chrome.storage.local.set({ [AT_KEY]: at });
+    at = CLICKS;
     ready = true;
   });
 
@@ -47,9 +46,9 @@
   function show() {
     if (open) return;
     open = true;
-    // Start the next week's countdown now, with a fresh 10–15 click target.
-    last = Date.now(); count = 0; at = newTarget();
-    chrome.storage.local.set({ [LAST_KEY]: last, [COUNT_KEY]: 0, [AT_KEY]: at });
+    // Start the next week's countdown now.
+    last = Date.now(); count = 0;
+    chrome.storage.local.set({ [LAST_KEY]: last, [COUNT_KEY]: 0 });
     const heart = document.querySelector(".support-heart")?.innerHTML || "♥";
     const m = document.createElement("div");
     m.className = "thanks";
@@ -64,7 +63,7 @@
           <button class="btn donate-btn thanks-donate" type="button">♥ DONATE WITH PAYPAL</button>
           <button class="btn ghost thanks-later" type="button">MAYBE LATER</button>
         </div>
-        <p class="thanks-note">You'll see this at most once a week, and never again once you've donated. The ♥ at the top is there whenever you want it.</p>
+        <p class="thanks-note">The ♥ at the top is there whenever you want it.</p>
       </div>`;
     document.body.appendChild(m);
     const close = () => { open = false; m.classList.add("out"); document.removeEventListener("keydown", onKey); setTimeout(() => m.remove(), 250); };
