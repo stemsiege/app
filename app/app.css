@@ -612,7 +612,7 @@ nav.modes button:is(:hover, :focus-visible) .ti-stash .ti { filter: drop-shadow(
 .tour.centre { background: rgba(0, 0, 0, .78); }
 .tour-ring { position: fixed; pointer-events: none; box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px rgba(0, 0, 0, .78); transition: all .18s steps(3); }
 .tour.centre .tour-ring { display: none; }
-.tour-card { position: fixed; width: min(340px, calc(100vw - 24px)); background: var(--panel); padding: 16px 16px 14px; box-shadow: 0 0 0 3px var(--accent), 6px 6px 0 3px #000; transition: top .18s steps(3), left .18s steps(3); }
+.tour-card { position: fixed; max-height: calc(100vh - 24px); overflow: auto; width: min(340px, calc(100vw - 24px)); background: var(--panel); padding: 16px 16px 14px; box-shadow: 0 0 0 3px var(--accent), 6px 6px 0 3px #000; transition: top .18s steps(3), left .18s steps(3); }
 .tour-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .tour-count { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
 .tour-skip { background: none; border: 0; color: var(--muted); font: 700 11px "Plex", monospace; letter-spacing: 1px; cursor: pointer; padding: 2px 0; text-decoration: underline; }

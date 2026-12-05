@@ -48,6 +48,7 @@
     ov.querySelector(".tour-next").onclick = () => (i >= STEPS.length - 1 ? end() : go(i + 1));
     ov.addEventListener("click", (e) => { if (e.target === ov) e.stopPropagation(); });
     window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, { passive: true, capture: true });
     window.addEventListener("keydown", onKey, true);
   }
 
@@ -76,9 +77,22 @@
     if (s.link) { link.href = s.link.href; link.textContent = s.link.label; }
     ov.querySelector(".tour-back").style.visibility = i === 0 ? "hidden" : "visible";
     ov.querySelector(".tour-next").textContent = i === 0 ? "SHOW ME AROUND" : i === STEPS.length - 1 ? "LET'S GO" : "NEXT";
-    if (el) el.scrollIntoView({ block: "nearest" });
+    if (el) reveal(el);
     place();
     ov.querySelector(".tour-next").focus({ preventScroll: true });
+  }
+
+  // The header stays pinned at the top when you scroll, so make sure the highlighted part isn't
+  // hidden underneath it (this happened in short windows): scroll it to just below the header.
+  function headerBottom(el) {
+    const h = document.querySelector("header.top");
+    if (!h || (el && h.contains(el))) return 0;
+    return h.getBoundingClientRect().bottom;
+  }
+  function reveal(el) {
+    const hb = headerBottom(el), vh = window.innerHeight, r = el.getBoundingClientRect();
+    if (!hb) return; // it's in the header itself, which is always on screen
+    if (r.top < hb + 10 || r.bottom > vh - 10) window.scrollBy(0, r.top - hb - 16);
   }
 
   function place() {
@@ -95,10 +109,13 @@
     ov.classList.remove("centre");
     const r = el.getBoundingClientRect(), pad = 6;
     Object.assign(ring.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
-    const cw = card.offsetWidth, ch = card.offsetHeight;
-    let top = r.bottom + pad + 14;
-    if (top + ch > vh - 12) top = Math.max(12, r.top - pad - 14 - ch);
-    const left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    const cw = card.offsetWidth, ch = card.offsetHeight, gap = pad + 14;
+    let top, left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    if (r.bottom + gap + ch <= vh - 12) top = r.bottom + gap;                 // below
+    else if (r.top - gap - ch >= 12) top = r.top - gap - ch;                   // above
+    else if (vw - r.right - gap >= cw + 12) { left = r.right + gap; top = Math.min(vh - ch - 12, Math.max(12, r.top)); } // right
+    else if (r.left - gap >= cw + 12) { left = r.left - gap - cw; top = Math.min(vh - ch - 12, Math.max(12, r.top)); }  // left
+    else top = Math.max(12, vh - ch - 12);                                     // no room anywhere: bottom of the window
     card.style.left = left + "px";
     card.style.top = top + "px";
   }
