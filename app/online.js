@@ -4,7 +4,7 @@
 (() => {
   const API = "https://stemsiege-check.hellostemsiege.workers.dev";
   const EVERY = 2 * 60 * 1000;
-  const MIN_TO_SHOW = 2; // "1 online" (just you) isn't worth showing
+  const MIN_TO_SHOW = 1; // always show, even when it is just you
   const el = document.getElementById("hudOnline");
 
   let id = "";
