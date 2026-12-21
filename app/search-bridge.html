@@ -18,6 +18,7 @@
 <div id="ssweb"></div>
 <div id="ssreddit"></div>
 <div id="ssdirect"></div>
+<div id="sssites"></div>
 <script>
 (() => {
   const cx = new URLSearchParams(location.search).get("cx") || "c31e667e7a3614c17";
@@ -28,7 +29,7 @@
     parsetags: "explicit",
     searchCallbacks: { web: { ready: (gname, _q, _p, results) => { const w = waiting[gname]; if (w) { delete waiting[gname]; w(results || []); } } } },
     initializationCallback: () => {
-      for (const g of ["ssweb", "ssreddit", "ssdirect"]) {
+      for (const g of ["ssweb", "ssreddit", "ssdirect", "sssites"]) {
         google.search.cse.element.render({ div: g, tag: "searchresults-only", gname: g,
           attributes: { enableHistory: false, safeSearch: "active", linkTarget: "_blank", resultSetSize: "filtered_cse" } });
       }
@@ -40,12 +41,18 @@
   document.head.appendChild(s);
 
   const pageBtn = (g, n) => [...document.querySelectorAll(`#${g} .gsc-cursor-page`)].find((e) => e.textContent.trim() === String(n));
-  const robot = () => /not a robot/i.test(document.body.innerText.replace(/Tick "I'm not a robot"[^\n]*/, "")) || !!document.querySelector("iframe[src*='recaptcha']");
+  // Google loads an invisible reCAPTCHA frame even when search works, so that alone isn't a robot check.
+  const robot = (g) => {
+    if (/not a robot/i.test(document.body.innerText.replace(/Tick "I'm not a robot"[^\n]*/, ""))) return true;
+    const box = (g && document.getElementById(g)) || document.body;
+    const tick = [...document.querySelectorAll("iframe[src*='recaptcha']")].some((f) => !/size=invisible/i.test(f.src) && /anchor/i.test(f.src));
+    return tick && !box.querySelector(".gsc-webResult .gs-title");
+  };
 
   // ssRun({src: "web"|"reddit"|"direct", action: "execute"|"next", q, page}) → {results, more}
   window.ssRun = async ({ src, action, q, page }) => {
     await loaded;
-    const g = src === "reddit" ? "ssreddit" : src === "direct" ? "ssdirect" : "ssweb";
+    const g = src === "reddit" ? "ssreddit" : src === "direct" ? "ssdirect" : src === "sites" ? "sssites" : "ssweb";
     let go;
     if (action === "execute") go = () => google.search.cse.element.getElement(g).execute(q);
     else { const b = pageBtn(g, page); if (!b) return { results: [], more: false }; go = () => b.click(); }
@@ -53,9 +60,9 @@
       waiting[g] = (r) => { document.title = "OK"; resolve(r); };
       go();
       // If Google wants a robot check, tell the app to show this window and keep waiting (up to 5 min).
-      setTimeout(() => { if (waiting[g] && robot()) document.title = "ROBOT"; }, 6000);
+      setTimeout(() => { if (waiting[g] && robot(g)) document.title = "ROBOT"; }, 6000);
       const giveUp = () => { if (waiting[g]) { delete waiting[g]; resolve([]); } };
-      setTimeout(() => { if (!waiting[g]) return; if (robot()) { document.title = "ROBOT"; setTimeout(giveUp, 300000); } else giveUp(); }, 12000);
+      setTimeout(() => { if (!waiting[g]) return; if (robot(g)) { document.title = "ROBOT"; setTimeout(giveUp, 300000); } else giveUp(); }, 12000);
     });
     const lite = results.map((r) => ({ url: r.url, unescapedUrl: r.unescapedUrl, title: r.title, titleNoFormatting: r.titleNoFormatting, contentNoFormatting: r.contentNoFormatting }));
     const cur = action === "execute" ? 1 : page;

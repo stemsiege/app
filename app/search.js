@@ -43,7 +43,12 @@ async function engineId() {
 // Rendered into hidden boxes so Google keeps track of pages for us; we read the results and draw our own cards.
 // "direct" looks for pages that link straight to Drive, Dropbox, Mediafire or a zip,
 // so there are more EASY DOWNLOADs to show.
+// Known labels and sites that give away royalty-free packs. They get their own search, a
+// TRUSTED SOURCE tag, and sort first among results that are equally easy to download.
+const TRUSTED_SITES = ["99sounds.org", "musicradar.com", "goldbaby.co.nz", "blackoctopus-sound.com", "samplesfrommars.com", "thatsound.com", "modeaudio.com", "bedroomproducersblog.com", "sampleswap.org", "ableton.com", "reverb.com"];
+const TRUSTED_HOST = new RegExp("(^|\\.)(" + TRUSTED_SITES.map((d) => d.replace(/\./g, "\\.")).join("|") + ")$", "i");
 const SOURCES = [
+  { src: "sites", gname: "sssites", div: "gEngineSites" },
   { src: "web", gname: "ssweb", div: "gEngineWeb" },
   { src: "reddit", gname: "ssreddit", div: "gEngineReddit" },
   { src: "direct", gname: "ssdirect", div: "gEngineDirect" },
@@ -89,15 +94,21 @@ function loadCse(cx) {
   return cseReady;
 }
 
-function needsRobotCheck() {
-  return /not a robot/i.test($("#gEngine").textContent) || !!$("#gEngine iframe[src*='recaptcha']");
+// Google now loads an invisible reCAPTCHA frame even when search works fine, so a recaptcha frame on
+// its own isn't a robot check. It is one when Google says "not a robot", or shows the tick-box frame
+// for a source that came back with no results.
+function needsRobotCheck(source) {
+  const root = (source && document.getElementById(source.div)) || $("#gEngine");
+  if (/not a robot/i.test(root.textContent)) return true;
+  const tickBox = [...root.querySelectorAll("iframe[src*='recaptcha']")].some((f) => !/size=invisible/i.test(f.src) && /anchor/i.test(f.src));
+  return tickBox && !root.querySelector(".gsc-webResult .gs-title");
 }
 
 // Run one step (a new search, or "next page") on one source and wait for Google's answer.
 // Returns the results, or null if Google wants an "I'm not a robot" tick first.
 function step(source, action) {
   return new Promise((resolve) => {
-    const t = setTimeout(() => { delete waiting[source.gname]; resolve(needsRobotCheck() ? null : []); }, 9000);
+    const t = setTimeout(() => { delete waiting[source.gname]; resolve(needsRobotCheck(source) ? null : []); }, 9000);
     waiting[source.gname] = (r) => { clearTimeout(t); resolve(r); };
     action();
   });
@@ -148,6 +159,7 @@ function queryFor(src) {
     ? '(free OR "free download" OR "free kit" OR "free sample pack" OR "free samples" OR "free midi pack")'
     : '("free sample pack" OR "free samples" OR "free midi pack")';
   const base = [t, phrases].filter(Boolean).join(" ");
+  if (src === "sites") return `${t || "free samples"} (free OR "free download" OR "free sample pack" OR "royalty-free") (${TRUSTED_SITES.map((d) => "site:" + d).join(" OR ")})`;
   if (src === "direct") return `${t} free ("drum kit" OR "sample pack" OR "midi pack" OR samples) ("drive.google.com" OR mediafire OR dropbox OR "direct download" OR ".zip") ${EXCLUDE}`.trim();
   return src === "reddit" ? `${base} site:reddit.com` : `${base} ${EXCLUDE}`;
 }
@@ -155,7 +167,8 @@ function queryFor(src) {
 let searchId = 0;
 let state = null; // { key, seen: Map, pages: {web, reddit}, more: {web, reddit}, live }
 
-function cacheKey() { return "gcache8:" + topic().toLowerCase(); }
+const CACHE_PREFIX = "gcache9:", CACHE_KEEP = 12;
+function cacheKey() { return CACHE_PREFIX + topic().toLowerCase(); }
 function saveCache() {
   if (!state || !state.seen.size) return;
   // Guessed labels (LIKELY EASY) aren't kept when the checker is available, so a reopened search gets checked properly.
@@ -192,7 +205,7 @@ async function runSearch(force = true) {
     }
   }
 
-  setStatus(status, "Searching Google, Reddit and sample blogs…");
+  setStatus(status, "Searching free sample sites, Google, Reddit and sample blogs…");
   $("#gCards").innerHTML = loadingHtml("LOADING PACKS");
   try {
     if (!DESKTOP) await loadCse(cx);
@@ -287,6 +300,7 @@ function addResult(seen, r, src) {
     snippet, date, when,
     source: isReddit ? (sub ? "r/" + sub : "REDDIT") : host,
     reddit: isReddit,
+    trusted: TRUSTED_HOST.test(host),
     src,
     // Reddit posts only show once we know a pack link is shared in the post or its comments.
     // Desktop checks the post; the web version can only go by Google's snippet.
@@ -306,7 +320,23 @@ function addResult(seen, r, src) {
 const DIRECT_HOSTS = /(^|\.)(dropbox\.com|dropboxusercontent\.com|drive\.google\.com|drive\.usercontent\.google\.com|mediafire\.com)$/i;
 const EASE_TTL = 24 * 60 * 60 * 1000;
 let easeCache = {};
-chrome.storage.local.get("gease").then(({ gease }) => { easeCache = gease || {}; });
+chrome.storage.local.get("gease").then(({ gease }) => {
+  easeCache = gease || {};
+  // forget checks older than a day (they'd be re-checked anyway) so this doesn't grow forever
+  const now = Date.now(); let dropped = 0;
+  for (const [u, c] of Object.entries(easeCache)) if (!c || now - (c.at || 0) > EASE_TTL) { delete easeCache[u]; dropped++; }
+  if (dropped) chrome.storage.local.set({ gease: easeCache });
+});
+
+// Saved searches: remove caches from older versions of the app, and keep only the 12 most recent
+// searches. Everything StemSiege saves shares one small storage space, and if it fills up, XP and
+// settings stop saving.
+chrome.storage.local.get(null).then((all) => {
+  const old = Object.keys(all).filter((k) => k.startsWith("gcache") && !k.startsWith(CACHE_PREFIX));
+  const cur = Object.keys(all).filter((k) => k.startsWith(CACHE_PREFIX)).sort((a, b) => (all[b]?.at || 0) - (all[a]?.at || 0));
+  const drop = [...old, ...cur.slice(CACHE_KEEP)];
+  if (drop.length) chrome.storage.local.remove(drop);
+});
 function guessEase(it) {
   if (it.zip || DIRECT_HOSTS.test(it.host)) return "easy";
   return WEB_PACK_HINT.test(`${it.title} ${it.snippet}`) ? "likely" : "extra";
@@ -435,7 +465,7 @@ $("#gEasyOnly").addEventListener("change", () => {
 function rank(items) {
   // Pages that matched more than one search first, then newest, then Google's order.
   const e = (i) => (i.ease === "easy" ? 0 : i.ease === "likely" ? 1 : i.ease ? 3 : 2);
-  return [...items].sort((a, b) => (e(a) - e(b)) || (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
+  return [...items].sort((a, b) => (e(a) - e(b)) || ((b.trusted ? 1 : 0) - (a.trusted ? 1 : 0)) || (b.hits - a.hits) || (b.when - a.when) || (a.order - b.order));
 }
 
 function renderCards(cached, added = null) {
@@ -465,7 +495,7 @@ function renderCards(cached, added = null) {
   box.innerHTML = list.map((i, n) => `
     <div class="gcard${i.reddit ? " reddit" : ""}${easyOnly && CAN_CHECK && !i.ease ? " hidden" : ""}" data-n="${n}" data-url="${esc(i.url)}">
       <div class="gcard-top">
-        ${easeTag(i.ease)}
+        ${easeTag(i.ease)}${i.trusted ? '<span class="gtrust" title="A known label or site that gives away royalty-free packs">TRUSTED SOURCE</span>' : ""}
         <span class="gsrc">${esc(i.source)}</span>
         ${i.date ? `<span class="gdate">${esc(i.date)}</span>` : ""}${i.midi ? '<span class="gtag">MIDI</span>' : ""}${i.zip ? '<span class="gtag">ZIP</span>' : ""}
       </div>

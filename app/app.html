@@ -50,8 +50,38 @@
       <div class="subtabs" id="digTabs">
         <button data-dig="search" class="active">PACKS</button>
         <button data-dig="sounds">SOUNDS</button>
+        <button data-dig="acapellas">ACAPELLAS</button>
         <button data-dig="opener">OPEN A PACK</button>
         <button data-dig="downloads">MY DOWNLOADS</button>
+      </div>
+      <!-- ACAPELLAS: Creative Commons vocals from ccMixter (acapellas.js) -->
+      <div id="dig-acapellas" class="digpanel">
+        <form id="aForm" class="search" autocomplete="off">
+          <input id="aQuery" type="search" placeholder="Search a cappellas: soulful, rap verse, hook…" aria-label="Search a cappellas" />
+          <button class="btn" type="submit">SEARCH</button>
+        </form>
+        <div class="chips" id="aChips">
+          <button class="chip" type="button" data-tag="female_vocals">FEMALE</button>
+          <button class="chip" type="button" data-tag="male_vocals">MALE</button>
+          <button class="chip" type="button" data-tag="rap">RAP</button>
+          <button class="chip" type="button" data-tag="r_b">R&amp;B</button>
+          <button class="chip" type="button" data-tag="pop">POP</button>
+          <button class="chip" type="button" data-tag="soul">SOUL</button>
+          <button class="chip" type="button" data-tag="electronic">ELECTRONIC</button>
+          <button class="chip" type="button" data-tag="spoken_word">SPOKEN</button>
+        </div>
+        <div class="sfilters">
+          <label>SORT <select id="aSort"><option value="rank">MOST POPULAR</option><option value="date">NEWEST</option><option value="num_scores">MOST RATED</option></select></label>
+          <label class="checkrow" title="Only licences that allow use in tracks you release and sell (public domain, CC BY, CC BY-SA). You still need to credit the artist for CC BY and CC BY-SA."><input type="checkbox" id="aCommercial" checked /> OK for released tracks</label>
+        </div>
+        <div id="aStatus" class="status"></div>
+        <div id="aCards" class="scards"></div>
+        <button id="aMore" class="btn ghost gmore hidden">LOAD MORE</button>
+        <ul class="hint steps-list">
+          <li>Vocals to flip, from <b>ccMixter</b>: a cappellas artists share under Creative Commons licences. Press ▶ or click the bar to preview.</li>
+          <li><b>SAVE</b> puts the original file in your STASH<span class="only-desktop">, ready to drag into your DAW</span><span class="only-web"> (and your Downloads folder)</span>.</li>
+          <li><b>OK for released tracks</b> keeps to licences that let you sell your track. Most still need you to <b>credit the artist</b>: the licence tag on each card tells you what's needed.</li>
+        </ul>
       </div>
       <!-- SOUNDS: single sounds from Freesound -->
       <div id="dig-sounds" class="digpanel">
@@ -165,7 +195,7 @@
         <div id="gStatus" class="status"></div>
         <div id="gCards" class="gcards"></div>
         <button id="gMore" class="btn ghost gmore hidden">LOAD MORE</button>
-        <div id="gEngine" hidden><div id="gEngineWeb"></div><div id="gEngineReddit"></div><div id="gEngineDirect"></div></div>
+        <div id="gEngine" hidden><div id="gEngineSites"></div><div id="gEngineWeb"></div><div id="gEngineReddit"></div><div id="gEngineDirect"></div></div>
         <div id="gSetup" class="panel hidden">
           <h3>GOOGLE SEARCH NOT CONNECTED</h3>
           <p>This needs a free Google Programmable Search engine ID in ⚙ Settings. Setup steps are in the README.</p>
@@ -391,6 +421,7 @@
   <script src="packs.js"></script>
   <script src="search.js"></script>
   <script src="sounds.js"></script>
+  <script src="acapellas.js"></script>
   <script src="update.js"></script>
   <script src="downloads.js"></script>
   <script src="pack.js"></script>

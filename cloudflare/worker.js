@@ -250,6 +250,35 @@ export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("origin") || "";
     const u = new URL(request.url);
+    // ACAPELLAS: ccMixter's search (/ccm) and its audio files (/ccm-file), which browsers can't
+    // fetch directly. Only ccMixter is reachable through here.
+    if (u.pathname === "/ccm" || u.pathname === "/ccm-file") {
+      if (request.method === "OPTIONS") return new Response(null, { headers: OPEN_CORS });
+      if (u.pathname === "/ccm") {
+        const q = new URL("https://ccmixter.org/api/query");
+        q.searchParams.set("f", "json");
+        for (const k of ["search", "tags", "reqtags", "sort", "ord", "limit", "offset", "lic", "type", "dataview", "sinced"]) {
+          const v = u.searchParams.get(k);
+          if (v != null && v.length < 200) q.searchParams.set(k, v);
+        }
+        const key = new Request("https://stemsiege-ccm/v1?" + q.searchParams.toString());
+        const hit = await caches.default.match(key);
+        if (hit) return new Response(await hit.text(), { headers: { "content-type": "application/json", ...OPEN_CORS, "x-cache": "hit" } });
+        const r = await fetch(q.toString(), { headers: { "user-agent": "StemSiege (stemsiege.github.io)" } });
+        const body = await r.text();
+        if (r.ok) ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "max-age=3600" } })));
+        return new Response(body, { status: r.status, headers: { "content-type": "application/json", ...OPEN_CORS } });
+      }
+      let f;
+      try { f = new URL(u.searchParams.get("u") || ""); } catch { return new Response("Bad url", { status: 400, headers: OPEN_CORS }); }
+      if (!/^https?:$/.test(f.protocol) || !/(^|\.)ccmixter\.org$/i.test(f.hostname)) return new Response("Not allowed", { status: 403, headers: OPEN_CORS });
+      f.protocol = "https:";
+      const r = await fetch(f.toString(), { headers: { "user-agent": "StemSiege (stemsiege.github.io)" } });
+      const h = new Headers(OPEN_CORS);
+      for (const k of ["content-type", "content-length"]) if (r.headers.get(k)) h.set(k, r.headers.get(k));
+      h.set("cache-control", "public, max-age=86400");
+      return new Response(r.body, { status: r.status, headers: h });
+    }
     // /ping, /bye, /online: open to the desktop app too (its pages don't have a web origin)
     if (["/ping", "/bye", "/online"].includes(u.pathname)) {
       if (request.method === "OPTIONS") return new Response(null, { headers: OPEN_CORS });
