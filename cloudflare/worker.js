@@ -264,10 +264,17 @@ export default {
         const key = new Request("https://stemsiege-ccm/v1?" + q.searchParams.toString());
         const hit = await caches.default.match(key);
         if (hit) return new Response(await hit.text(), { headers: { "content-type": "application/json", ...OPEN_CORS, "x-cache": "hit" } });
-        const r = await fetch(q.toString(), { headers: { "user-agent": "StemSiege (stemsiege.github.io)" } });
-        const body = await r.text();
-        if (r.ok) ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "max-age=3600" } })));
-        return new Response(body, { status: r.status, headers: { "content-type": "application/json", ...OPEN_CORS } });
+        // ccMixter's server is slow and often answers "bad gateway": try up to 3 times, and keep
+        // good answers for a day so repeat searches are instant.
+        let r, body = "";
+        for (let tries = 0; tries < 3; tries++) {
+          r = await fetch(q.toString(), { headers: { "user-agent": "StemSiege (stemsiege.github.io)" } });
+          body = await r.text();
+          if (r.ok && body.trim().startsWith("[")) break;
+        }
+        const good = r.ok && body.trim().startsWith("[");
+        if (good) ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "max-age=86400" } })));
+        return new Response(good ? body : JSON.stringify({ error: "ccMixter didn't answer (" + r.status + ")" }), { status: good ? 200 : 502, headers: { "content-type": "application/json", ...OPEN_CORS } });
       }
       let f;
       try { f = new URL(u.searchParams.get("u") || ""); } catch { return new Response("Bad url", { status: 400, headers: OPEN_CORS }); }
