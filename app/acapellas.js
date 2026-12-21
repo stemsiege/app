@@ -4,7 +4,7 @@
 // Worker (/ccm and /ccm-file), which only talks to ccMixter.
 (() => {
   const API = "https://stemsiege-check.hellostemsiege.workers.dev";
-  const PAGE = 24;
+  const CHUNK = 8, CHUNKS = 3; // ccMixter is slow with big requests: ask for small batches side by side
   const DESKTOP = window.STEMSIEGE_MODE === "desktop";
   const audio = new Audio();
   audio.preload = "none";
@@ -25,14 +25,24 @@
 
   // ---------- Reading ccMixter's results ----------
   const pick = (...v) => v.find((x) => x != null && x !== "");
+  // An upload can hold several files (e.g. a full remix plus "Lead Vox" and "Harmony"), so pick the
+  // vocal: names like a cappella / vocals / vox first, and never a mix or instrumental if there's a choice.
+  const VOCAL = /a.?cap+el+a|a.?pel+a|\bvocals?\b|\bvox\b|\bvoice\b|\bsung\b|\brap\b|\bverse\b|\bhook\b|\bchorus\b|\blead\b/i;
+  const NOT_VOCAL = /\bmix\b|remix|instrumental|\binst\b|backing|\bbeat\b|\bmusic\b|karaoke|\bdemo\b|preview/i;
+  const ext = (f) => (f.download_url || f.file_name || "").match(/\.(mp3|wav|flac|ogg|aiff?)$/i)?.[1]?.toLowerCase() || "";
   function fileOf(it) {
-    const files = Array.isArray(it.files) ? it.files : [];
-    const audioFiles = files.filter((f) => /\.(mp3|wav|flac|ogg|aiff?)$/i.test(f.download_url || f.file_name || ""));
-    // prefer an mp3 to preview (small) and keep the best file to save
-    const mp3 = audioFiles.find((f) => /\.mp3$/i.test(f.download_url || f.file_name || ""));
-    const best = audioFiles.find((f) => /\.(wav|flac|aiff?)$/i.test(f.download_url || f.file_name || "")) || mp3 || audioFiles[0];
+    const files = (Array.isArray(it.files) ? it.files : []).filter((f) => ext(f));
+    const label = (f) => `${f.file_nicname || ""} ${f.file_name || ""}`;
+    const score = (f) => (VOCAL.test(label(f)) ? 0 : 2) + (NOT_VOCAL.test(label(f)) ? 3 : 0) + (/^(a.?cap+el+a|full|main)/i.test(f.file_nicname || "") ? -1 : 0);
+    const ranked = [...files].sort((a, b) => score(a) - score(b) || (a.file_order || 0) - (b.file_order || 0));
+    const top = ranked[0];
+    if (!top) return { preview: "", save: "", name: "", info: {} };
+    // same take, best format: a lossless copy to save if there is one, an mp3 to preview
+    const sameTake = files.filter((f) => (f.file_nicname || "") === (top.file_nicname || "") && score(f) === score(top));
+    const mp3 = sameTake.find((f) => ext(f) === "mp3") || (ext(top) === "mp3" ? top : null);
+    const best = sameTake.find((f) => /^(wav|flac|aiff?)$/.test(ext(f))) || top;
     const fix = (u) => (u ? String(u).replace(/^http:/, "https:") : "");
-    return { preview: fix(mp3?.download_url || best?.download_url), save: fix(best?.download_url), name: best?.file_name || "", info: (mp3 || best)?.file_format_info || {} };
+    return { preview: fix((mp3 || best).download_url), save: fix(best.download_url), name: best.file_name || "", nic: top.file_nicname || "", info: (mp3 || best).file_format_info || {} };
   }
   function bpmOf(it) {
     const b = pick(it.upload_extra?.bpm, it.bpm);
@@ -57,17 +67,26 @@
     if (q) u.searchParams.set("search", q);
     u.searchParams.set("sort", $("#aSort").value);
     u.searchParams.set("ord", "DESC");
-    // ask for a few extra so the "released tracks" filter still leaves a full page
-    u.searchParams.set("limit", String($("#aCommercial").checked ? PAGE * 2 : PAGE));
+    u.searchParams.set("limit", String(CHUNK));
     u.searchParams.set("offset", String(offset));
     return u.toString();
   }
+  // StemSiege is about human-made music, so leave out uploads tagged as AI-generated.
+  const isAI = (it) => /(^|,)\s*ai_?(generated|vocals?|voice)?\s*(,|$)|suno|udio/i.test(`${it.upload_tags || ""},${it.upload_extra?.usertags || ""}`);
+  // A few small batches side by side; any that ccMixter fails to answer are just skipped.
   async function fetchPage(offset) {
-    const res = await fetch(query(offset));
-    if (!res.ok) throw new Error("ccMixter answered " + res.status);
-    const data = await res.json();
-    const list = Array.isArray(data) ? data : data?.results || data?.uploads || [];
-    return list.filter((it) => fileOf(it).preview);
+    const parts = await Promise.all(Array.from({ length: CHUNKS }, async (_, k) => {
+      try {
+        const res = await fetch(query(offset + k * CHUNK));
+        if (!res.ok) return null;
+        const data = await res.json();
+        return Array.isArray(data) ? data : null;
+      } catch { return null; }
+    }));
+    if (parts.every((p) => p === null)) throw new Error("ccMixter didn't answer");
+    const got = parts.filter(Boolean);
+    const raw = got.flat();
+    return { raw, full: got.some((p) => p.length >= CHUNK), list: raw.filter((it) => fileOf(it).preview && !isAI(it)) };
   }
 
   async function search() {
@@ -76,7 +95,7 @@
     state = { offset: 0, items: [], more: false };
     $("#aMore").classList.add("hidden");
     $("#aCards").innerHTML = loadingHtml("LOADING ACAPELLAS");
-    setStatus($("#aStatus"), "Searching ccMixter…");
+    setStatus($("#aStatus"), "Searching ccMixter… it can take 10–20 seconds");
     try {
       const raw = await fetchPage(0);
       if (id !== searchId) return;
@@ -87,14 +106,13 @@
       if (id !== searchId) return;
       console.error(e);
       $("#aCards").innerHTML = "";
-      setStatus($("#aStatus"), "Couldn't reach ccMixter. Check your connection and try again.", "err");
+      setStatus($("#aStatus"), "ccMixter's server didn't answer (it's often slow). Try again in a moment.", "err");
     }
   }
-  function add(raw) {
-    const want = $("#aCommercial").checked ? PAGE * 2 : PAGE;
-    state.more = raw.length >= want - 2;
-    state.offset += raw.length;
-    const ok = $("#aCommercial").checked ? raw.filter((it) => licence(it).commercial) : raw;
+  function add(page) {
+    state.more = page.full;
+    state.offset += CHUNK * CHUNKS;
+    const ok = $("#aCommercial").checked ? page.list.filter((it) => licence(it).commercial) : page.list;
     const seen = new Set(state.items.map((x) => x.upload_id));
     ok.forEach((it) => { if (!seen.has(it.upload_id)) state.items.push(it); });
   }
@@ -107,7 +125,7 @@
       if (id !== searchId) return;
       add(raw);
       render();
-    } catch { toast("COULDN'T LOAD MORE", "ccMixter didn't answer. Try again."); }
+    } catch { toast("COULDN'T LOAD MORE", "ccMixter's server is slow right now. Try again in a moment."); }
     finally { btn.disabled = false; btn.textContent = "LOAD MORE"; }
   }
 
@@ -124,7 +142,7 @@
     box.innerHTML = state.items.map((it, n) => {
       const lic = licence(it), f = fileOf(it), bpm = bpmOf(it);
       const artist = pick(it.user_real_name, it.user_name, "unknown artist");
-      const meta = [durOf(f.info), bpm ? bpm + " BPM" : ""].filter(Boolean).join(" · ");
+      const meta = [f.nic && !/^(a.?cap+el+a|full|main)/i.test(f.nic) ? f.nic : "", durOf(f.info), bpm ? bpm + " BPM" : ""].filter(Boolean).join(" · ");
       const title = pick(it.upload_name, f.name, "Untitled");
       return `
       <div class="scard acard" data-n="${n}">
