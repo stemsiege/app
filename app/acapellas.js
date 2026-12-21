@@ -4,7 +4,7 @@
 // Worker (/ccm and /ccm-file), which only talks to ccMixter.
 (() => {
   const API = "https://stemsiege-check.hellostemsiege.workers.dev";
-  const CHUNK = 8, CHUNKS = 3; // ccMixter is slow with big requests: ask for small batches side by side
+  const CHUNK = 12, CHUNKS = 1; // ccMixter's server is slow and easily overloaded: one modest request at a time
   const DESKTOP = window.STEMSIEGE_MODE === "desktop";
   const audio = new Audio();
   audio.preload = "none";
@@ -62,7 +62,7 @@
     const u = new URL(API + "/ccm");
     const chip = $("#aChips .chip.on")?.dataset.tag || "";
     u.searchParams.set("tags", ["acappella", chip].filter(Boolean).join("+"));
-    u.searchParams.set("type", "all");
+    if (chip) u.searchParams.set("type", "all");
     const q = $("#aQuery").value.trim();
     if (q) u.searchParams.set("search", q);
     u.searchParams.set("sort", $("#aSort").value);
@@ -83,7 +83,14 @@
         return Array.isArray(data) ? data : null;
       } catch { return null; }
     }));
-    if (parts.every((p) => p === null)) throw new Error("ccMixter didn't answer");
+    if (parts.every((p) => p === null)) {
+      // one more go after a short pause: ccMixter often answers the second time
+      await new Promise((r) => setTimeout(r, 1500));
+      const res = await fetch(query(offset)).catch(() => null);
+      const data = res && res.ok ? await res.json().catch(() => null) : null;
+      if (!Array.isArray(data)) throw new Error("ccMixter didn't answer");
+      parts[0] = data;
+    }
     const got = parts.filter(Boolean);
     const raw = got.flat();
     return { raw, full: got.some((p) => p.length >= CHUNK), list: raw.filter((it) => fileOf(it).preview && !isAI(it)) };
@@ -95,7 +102,7 @@
     state = { offset: 0, items: [], more: false };
     $("#aMore").classList.add("hidden");
     $("#aCards").innerHTML = loadingHtml("LOADING ACAPELLAS");
-    setStatus($("#aStatus"), "Searching ccMixter… it can take 10–20 seconds");
+    setStatus($("#aStatus"), "Searching ccMixter… its server is slow, so this can take up to 30 seconds");
     try {
       const raw = await fetchPage(0);
       if (id !== searchId) return;

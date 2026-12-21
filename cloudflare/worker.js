@@ -264,10 +264,10 @@ export default {
         const key = new Request("https://stemsiege-ccm/v1?" + q.searchParams.toString());
         const hit = await caches.default.match(key);
         if (hit) return new Response(await hit.text(), { headers: { "content-type": "application/json", ...OPEN_CORS, "x-cache": "hit" } });
-        // ccMixter's server is slow and often answers "bad gateway": try up to 3 times, and keep
+        // ccMixter's server is slow and often answers "bad gateway": try twice, and keep
         // good answers for a day so repeat searches are instant.
         let r, body = "";
-        for (let tries = 0; tries < 3; tries++) {
+        for (let tries = 0; tries < 2; tries++) {
           r = await fetch(q.toString(), { headers: { "user-agent": "StemSiege (stemsiege.github.io)" } });
           body = await r.text();
           if (r.ok && body.trim().startsWith("[")) break;
